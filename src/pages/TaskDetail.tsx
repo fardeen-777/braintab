@@ -1,0 +1,82 @@
+import { useNavigate, useParams } from 'react-router-dom';
+import { goalIdsOfTask, useActions, useData, useToday } from '../data/store';
+import { addDays } from '../lib/dates';
+import { BlurInput, DateField, Segmented } from '../components/Fields';
+import { GoalPicker } from '../components/GoalPicker';
+import type { Effort } from '../lib/types';
+
+export function TaskDetail() {
+  const { id } = useParams();
+  const data = useData();
+  const today = useToday();
+  const navigate = useNavigate();
+  const a = useActions();
+  const task = data.tasks.find((t) => t.id === id);
+
+  if (!task) return <p className="empty">Task not found.</p>;
+  const goalIds = goalIdsOfTask(data, task.id);
+  const up = (patch: Parameters<typeof a.updateTask>[1]) => a.updateTask(task.id, patch);
+
+  return (
+    <div className="detail">
+      <button className="back" onClick={() => navigate(-1)}>‹ Back</button>
+      <BlurInput className="title-input" value={task.title} required onSave={(title) => up({ title })} />
+
+      <div className="field">
+        <span className="label">Effort</span>
+        <Segmented<Effort>
+          options={[{ value: 'S', label: 'S · small' }, { value: 'M', label: 'M · medium' }, { value: 'L', label: 'L · large' }]}
+          value={task.effort}
+          onChange={(effort) => up({ effort })}
+        />
+      </div>
+
+      <DateField
+        label="Do date (the day you plan to work on it)"
+        value={task.do_date}
+        onChange={(do_date) => up({ do_date })}
+        quick={[{ label: 'Today', value: today }, { label: 'Tomorrow', value: addDays(today, 1) }]}
+      />
+      <DateField label="Deadline" value={task.deadline} onChange={(deadline) => up({ deadline })} />
+
+      <label className="toggle-row">
+        <input
+          type="checkbox"
+          checked={task.is_continuing}
+          onChange={(e) => up({ is_continuing: e.target.checked, do_date: e.target.checked ? task.do_date ?? today : task.do_date })}
+        />
+        <span>
+          <strong>Continuing task</strong>
+          <small>Multi-day work. Stays in Current every day until done.</small>
+        </span>
+      </label>
+
+      <GoalPicker
+        label="Serves goals"
+        selected={goalIds}
+        onChange={(next) => a.setTaskGoals(task.id, goalIds, next)}
+      />
+      {!goalIds.length && <p className="hint">No goal linked: this is a loose task.</p>}
+
+      <div className="field">
+        <span className="label">Notes</span>
+        <BlurInput multiline value={task.notes ?? ''} placeholder="Add notes…" onSave={(notes) => up({ notes: notes || null })} />
+      </div>
+
+      <div className="row-actions wrap">
+        {task.status === 'done'
+          ? <button className="btn" onClick={() => a.toggleTaskDone(task)}>Mark not done</button>
+          : <button className="btn primary" onClick={() => a.toggleTaskDone(task)}>Mark done</button>}
+        {task.status === 'dropped'
+          ? <button className="btn" onClick={() => up({ status: 'open' })}>Restore</button>
+          : task.status === 'open' && <button className="btn" onClick={() => up({ status: 'dropped' })}>Drop</button>}
+        <button
+          className="btn danger"
+          onClick={() => {
+            if (confirm('Delete this task for good?')) { a.deleteTask(task.id); navigate(-1); }
+          }}
+        >Delete</button>
+      </div>
+    </div>
+  );
+}
