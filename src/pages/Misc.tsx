@@ -3,6 +3,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { del } from 'idb-keyval';
 import { supabase } from '../lib/supabase';
 import { PERSIST_KEY } from '../persist';
+import { useTheme, type ThemeChoice } from '../lib/theme';
+import { Segmented } from '../components/Fields';
 
 export function Tracks() {
   return (
@@ -17,6 +19,7 @@ export function Tracks() {
 
 export function Settings() {
   const qc = useQueryClient();
+  const { choice, setTheme } = useTheme();
   const [email, setEmail] = useState('');
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? ''));
@@ -34,6 +37,15 @@ export function Settings() {
       <div className="field">
         <span className="label">Signed in as</span>
         <span>{email || '…'}</span>
+      </div>
+      <div className="field">
+        <span className="label">Appearance</span>
+        <Segmented<ThemeChoice>
+          options={[{ value: 'light', label: '☀ Light' }, { value: 'dark', label: '☾ Dark' }, { value: 'system', label: 'Auto' }]}
+          value={choice}
+          onChange={setTheme}
+        />
+        <span className="hint">Auto follows your phone's setting.</span>
       </div>
       <div className="field">
         <span className="label">New day starts at</span>

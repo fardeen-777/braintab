@@ -6,6 +6,15 @@
     <meta name="theme-color" content="#14161c" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>" />
     <title>BrainTab</title>
+    <script>
+      // Apply the saved theme before the app loads, so there's no flash of the wrong colours.
+      try {
+        var t = localStorage.getItem('braintab-theme') || 'system';
+        if (t === 'system') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        document.documentElement.dataset.theme = t;
+        if (t === 'light') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f4f5f8');
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

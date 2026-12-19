@@ -4,6 +4,7 @@ import { useIsFetching } from '@tanstack/react-query';
 import { useAppData, useToday } from '../data/store';
 import { formatDay } from '../lib/dates';
 import { QuickAdd } from './QuickAdd';
+import { useTheme } from '../lib/theme';
 
 const TABS = [
   { to: '/', label: 'Today', icon: '◉' },
@@ -15,6 +16,7 @@ const TABS = [
 
 export function Layout() {
   const [adding, setAdding] = useState(false);
+  const { theme, setTheme } = useTheme();
   const today = useToday();
   const { isError, error } = useAppData();
   const syncing = useIsFetching() > 0;
@@ -27,6 +29,11 @@ export function Layout() {
       <header className="topbar">
         <Link to="/" className="brand">Brain<span>Tab</span></Link>
         <span className="topbar-date">{formatDay(today)}{syncing && <span className="sync-dot" title="Syncing" />}</span>
+        <button
+          className="theme-btn"
+          aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+        >{theme === 'dark' ? '☀' : '☾'}</button>
         <Link to="/settings" className="icon-btn" aria-label="Settings">⚙</Link>
       </header>
       {isError && <div className="banner bad">Couldn't load your data: {(error as Error).message}</div>}
