@@ -23,7 +23,7 @@ export function resolveTheme(choice: ThemeChoice): 'light' | 'dark' {
 function apply() {
   const theme = resolveTheme(current);
   document.documentElement.dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f4f5f8' : '#14161c');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f5f5dc' : '#121212');
   listeners.forEach((l) => l());
 }
 
