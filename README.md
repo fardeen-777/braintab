@@ -17,7 +17,7 @@ npm run dev
 ## Deploy
 
 Every push to `main` builds and deploys to GitHub Pages via `.github/workflows/deploy.yml`.
-The workflow needs two repository secrets: `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY`.
+The Supabase URL and publishable key live in `.env.production`. Both are public by design (they ship inside the app); row-level security protects the data.
 
 ## Rounds
 
