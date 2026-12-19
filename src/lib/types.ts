@@ -43,6 +43,7 @@ export interface Task {
   status: TaskStatus;
   created_at: string;
   completed_at: string | null;
+  deleted_at: string | null;
 }
 
 export interface IdeaGoal { idea_id: string; goal_id: string }

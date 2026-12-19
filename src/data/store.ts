@@ -44,8 +44,26 @@ export function useToday(): string {
 }
 
 const EMPTY: AppData = { profile: null, ideas: [], goals: [], tasks: [], ideaGoals: [], taskGoals: [] };
+
+/** Everything except tasks in the bin. Every screen uses this, so binned tasks vanish from views, goals and counts. */
 export function useData(): AppData {
-  return useAppData().data ?? EMPTY;
+  const raw = useAppData().data ?? EMPTY;
+  return useMemo(() => ({ ...raw, tasks: raw.tasks.filter((t) => !t.deleted_at) }), [raw]);
+}
+
+/** Tasks in the bin, most recently deleted first. */
+export function useBin(): Task[] {
+  const raw = useAppData().data ?? EMPTY;
+  return useMemo(
+    () => raw.tasks.filter((t) => t.deleted_at).sort((a, b) => (b.deleted_at! > a.deleted_at! ? 1 : -1)),
+    [raw],
+  );
+}
+
+/** A task by id, including binned ones (so a binned task can still be opened and restored). */
+export function useTaskAny(id: string | undefined): Task | undefined {
+  const raw = useAppData().data ?? EMPTY;
+  return raw.tasks.find((t) => t.id === id);
 }
 
 const now = () => new Date().toISOString();
@@ -156,7 +174,7 @@ export function useActions() {
       const task: Task = {
         id: uuid(), title, notes: null, kind: 'one_off', effort: 'S',
         do_date: opts.do_date ?? null, deadline: opts.deadline ?? null,
-        is_continuing: false, carry_count: 0, status: 'open', created_at: now(), completed_at: null,
+        is_continuing: false, carry_count: 0, status: 'open', created_at: now(), completed_at: null, deleted_at: null,
       };
       const links = (opts.goalIds ?? []).map((goal_id) => ({ task_id: task.id, goal_id }));
       mutate(
@@ -180,11 +198,19 @@ export function useActions() {
         ? { status: 'open', completed_at: null }
         : { status: 'done', completed_at: now() });
 
-    const deleteTask = (id: string) =>
+    /** Moves a task to the bin. It keeps its goal links, so a restore puts it back exactly as it was. */
+    const deleteTask = (id: string) => updateTask(id, { deleted_at: now() });
+
+    const restoreTask = (id: string) => updateTask(id, { deleted_at: null });
+
+    /** Deletes a task for good (only from the bin). */
+    const purgeTasks = (ids: string[]) => {
+      if (!ids.length) return;
       mutate(
-        (d) => ({ ...d, tasks: d.tasks.filter((t) => t.id !== id), taskGoals: d.taskGoals.filter((l) => l.task_id !== id) }),
-        async () => check(await supabase.from('tasks').delete().eq('id', id)),
+        (d) => ({ ...d, tasks: d.tasks.filter((t) => !ids.includes(t.id)), taskGoals: d.taskGoals.filter((l) => !ids.includes(l.task_id)) }),
+        async () => check(await supabase.from('tasks').delete().in('id', ids)),
       );
+    };
 
     // ---------- Links ----------
     const setTaskGoals = (taskId: string, current: string[], next: string[]) => {
@@ -235,10 +261,20 @@ export function useActions() {
     return {
       addIdea, updateIdea, deleteIdea, promoteIdea,
       addGoal, updateGoal, deleteGoal,
-      addTask, updateTask, toggleTaskDone, deleteTask,
+      addTask, updateTask, toggleTaskDone, deleteTask, restoreTask, purgeTasks,
       setTaskGoals, setIdeaGoals,
     };
   }, [mutate]);
+}
+
+/** Bin a task and show a toast with Undo. */
+export function useDeleteTaskWithUndo() {
+  const { deleteTask, restoreTask } = useActions();
+  const toast = useToast();
+  return useCallback((task: Task) => {
+    deleteTask(task.id);
+    toast('Moved to bin', 'info', { label: 'Undo', onClick: () => restoreTask(task.id) });
+  }, [deleteTask, restoreTask, toast]);
 }
 
 // ---------- Selectors ----------

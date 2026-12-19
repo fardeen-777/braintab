@@ -5,7 +5,7 @@ import type { Task } from './types';
 
 const base: Task = {
   id: '1', title: 't', notes: null, kind: 'one_off', effort: 'S', do_date: null, deadline: null,
-  is_continuing: false, carry_count: 0, status: 'open', created_at: '2026-12-20T00:00:00Z', completed_at: null,
+  is_continuing: false, carry_count: 0, status: 'open', created_at: '2026-12-20T00:00:00Z', completed_at: null, deleted_at: null,
 };
 const today = '2026-12-20';
 const t = (p: Partial<Task>) => ({ ...base, ...p });

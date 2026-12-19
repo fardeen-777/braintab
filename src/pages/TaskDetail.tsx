@@ -1,8 +1,9 @@
 import { useNavigate, useParams } from 'react-router-dom';
-import { goalIdsOfTask, useActions, useData, useToday } from '../data/store';
+import { goalIdsOfTask, useActions, useData, useDeleteTaskWithUndo, useTaskAny, useToday } from '../data/store';
 import { addDays } from '../lib/dates';
 import { BlurInput, DateField, Segmented } from '../components/Fields';
 import { GoalPicker } from '../components/GoalPicker';
+import { BinIcon } from '../components/TaskRow';
 import type { Effort } from '../lib/types';
 
 export function TaskDetail() {
@@ -11,7 +12,8 @@ export function TaskDetail() {
   const today = useToday();
   const navigate = useNavigate();
   const a = useActions();
-  const task = data.tasks.find((t) => t.id === id);
+  const task = useTaskAny(id);
+  const binTask = useDeleteTaskWithUndo();
 
   if (!task) return <p className="empty">Task not found.</p>;
   const goalIds = goalIdsOfTask(data, task.id);
@@ -20,6 +22,18 @@ export function TaskDetail() {
   return (
     <div className="detail">
       <button className="back" onClick={() => navigate(-1)}>‹ Back</button>
+      {task.deleted_at && (
+        <div className="banner-inline">
+          <strong>This task is in the bin.</strong>
+          <div className="row-actions wrap tight">
+            <button className="btn primary" onClick={() => a.restoreTask(task.id)}>Restore</button>
+            <button
+              className="btn danger"
+              onClick={() => { if (confirm("Delete this task for good? This can't be undone.")) { a.purgeTasks([task.id]); navigate(-1); } }}
+            >Delete forever</button>
+          </div>
+        </div>
+      )}
       <BlurInput className="title-input" value={task.title} required onSave={(title) => up({ title })} />
 
       <div className="field">
@@ -70,12 +84,11 @@ export function TaskDetail() {
         {task.status === 'dropped'
           ? <button className="btn" onClick={() => up({ status: 'open' })}>Restore</button>
           : task.status === 'open' && <button className="btn" onClick={() => up({ status: 'dropped' })}>Drop</button>}
-        <button
-          className="btn danger"
-          onClick={() => {
-            if (confirm('Delete this task for good?')) { a.deleteTask(task.id); navigate(-1); }
-          }}
-        >Delete</button>
+        {!task.deleted_at && (
+          <button className="btn danger icon-label" onClick={() => { binTask(task); navigate(-1); }}>
+            <BinIcon size={16} /> Delete
+          </button>
+        )}
       </div>
     </div>
   );

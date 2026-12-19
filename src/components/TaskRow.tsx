@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom';
-import { useActions, useData, useToday } from '../data/store';
+import { useActions, useData, useDeleteTaskWithUndo, useToday } from '../data/store';
 import { daysBetween, relativeDay } from '../lib/dates';
 import type { Task } from '../lib/types';
 
 export function TaskRow({ task, hideGoal }: { task: Task; hideGoal?: boolean }) {
   const { toggleTaskDone } = useActions();
+  const binTask = useDeleteTaskWithUndo();
   const data = useData();
   const today = useToday();
   const done = task.status === 'done';
@@ -49,7 +50,18 @@ export function TaskRow({ task, hideGoal }: { task: Task; hideGoal?: boolean }) 
           ))}
         </span>
       </Link>
+      <button className="row-bin" aria-label={`Delete "${task.title}"`} title="Move to bin" onClick={() => binTask(task)}>
+        <BinIcon />
+      </button>
     </div>
+  );
+}
+
+export function BinIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="square" aria-hidden>
+      <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />
+    </svg>
   );
 }
 

@@ -1,11 +1,14 @@
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useData, useToday } from '../data/store';
+import { Link } from 'react-router-dom';
+import { useActions, useBin, useData, useToday } from '../data/store';
 import { compareCompleted, compareTasks, VIEW_TABS, viewOf, type TaskView } from '../lib/views';
-import { TaskList } from '../components/TaskRow';
+import { BinIcon, TaskList } from '../components/TaskRow';
+import { formatDay, toIso } from '../lib/dates';
 import type { TaskStatus } from '../lib/types';
 
-const EMPTY_TEXT: Record<TaskView | 'all', string> = {
+const EMPTY_TEXT: Record<TaskView | 'all' | 'bin', string> = {
+  bin: '',
   current: 'Nothing for today. Add a task with +.',
   overdue: 'No overdue tasks.',
   pending: 'Nothing planned for the next 7 days.',
@@ -18,7 +21,8 @@ export function Tasks() {
   const data = useData();
   const today = useToday();
   const [params, setParams] = useSearchParams();
-  const view = (params.get('view') as TaskView | 'all') ?? 'current';
+  const view = (params.get('view') as TaskView | 'all' | 'bin') ?? 'current';
+  const bin = useBin();
   const goalFilter = params.get('goal') ?? 'any';
   const statusFilter = (params.get('status') ?? 'open') as TaskStatus | 'any';
 
@@ -39,6 +43,7 @@ export function Tasks() {
   }, [data.tasks, today]);
 
   const list = useMemo(() => {
+    if (view === 'bin') return [];
     if (view !== 'all') return byView[view];
     const linked = new Set(data.taskGoals.map((l) => l.task_id));
     return data.tasks
@@ -61,6 +66,15 @@ export function Tasks() {
             {v.key !== 'all' && v.key !== 'completed' && <span className="count">{byView[v.key].length}</span>}
           </button>
         ))}
+        <button
+          className={`pill bin-pill ${view === 'bin' ? 'on' : ''}`}
+          onClick={() => set('view', 'bin')}
+          aria-label={`Bin, ${bin.length} deleted tasks`}
+          title="Bin"
+        >
+          <BinIcon size={17} />
+          {bin.length > 0 && <span className="count">{bin.length}</span>}
+        </button>
       </div>
       {view === 'all' && (
         <div className="filters">
@@ -77,7 +91,43 @@ export function Tasks() {
           </select>
         </div>
       )}
-      <TaskList tasks={list} empty={EMPTY_TEXT[view]} />
+      {view === 'bin' ? <BinList /> : <TaskList tasks={list} empty={EMPTY_TEXT[view]} />}
     </div>
+  );
+}
+
+function BinList() {
+  const bin = useBin();
+  const { restoreTask, purgeTasks } = useActions();
+  if (!bin.length) return <p className="empty">The bin is empty. Deleted tasks land here so you can restore them.</p>;
+  return (
+    <>
+      <div className="bin-head">
+        <span className="muted small">{bin.length} deleted task{bin.length > 1 ? 's' : ''}</span>
+        <button
+          className="btn danger small-btn"
+          onClick={() => confirm(`Delete all ${bin.length} task(s) in the bin for good? This can't be undone.`) && purgeTasks(bin.map((t) => t.id))}
+        >Empty bin</button>
+      </div>
+      <div className="list">
+        {bin.map((t) => (
+          <div key={t.id} className="task-row bin-row">
+            <Link to={`/task/${t.id}`} className="task-body">
+              <span className="task-title">{t.title}</span>
+              <span className="task-meta">deleted {formatDay(toIso(new Date(t.deleted_at!)))}{t.status === 'done' ? ' · was done' : ''}</span>
+            </Link>
+            <div className="bin-actions">
+              <button className="btn primary small-btn" onClick={() => restoreTask(t.id)}>Restore</button>
+              <button
+                className="row-bin danger"
+                aria-label={`Delete "${t.title}" forever`}
+                title="Delete forever"
+                onClick={() => confirm(`Delete "${t.title}" for good? This can't be undone.`) && purgeTasks([t.id])}
+              >✕</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
   );
 }
