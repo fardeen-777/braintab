@@ -294,3 +294,62 @@ section { margin-top: 22px; }
   background: #000; color: #fff; border: 2px solid #000; border-radius: 3px; padding: 4px 10px;
   font-weight: 900; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.04em;
 }
+
+/* ---------- Calendar ---------- */
+.week-nav { display: flex; align-items: center; gap: 6px; margin-bottom: 14px; }
+.week-nav .icon-btn { flex: none; font-size: 22px; font-weight: 900; }
+.week-strip { flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.week-day {
+  display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 0 3px; min-height: 58px;
+  background: var(--surface); border: 2px solid var(--ink); border-radius: var(--radius);
+}
+.week-day.is-today { background: var(--yellow); color: #000; }
+.week-day.on { background: var(--teal); color: #000; box-shadow: var(--shadow-sm); }
+.wd-name { font-size: 10.5px; font-weight: 800; text-transform: uppercase; }
+.wd-num { font-size: 17px; font-weight: 900; line-height: 1.1; }
+.wd-dots { font-size: 11px; line-height: 1; letter-spacing: 1px; height: 11px; }
+.day-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; font-size: 17px; }
+.tray {
+  display: flex; flex-direction: column; gap: 8px; padding: 10px; margin-bottom: 12px; background: var(--surface);
+  border: var(--stroke) dashed var(--ink); border-radius: var(--radius);
+}
+.tray-chip { cursor: pointer; }
+.tray-chip.on { background: var(--yellow); color: #000; }
+.placing-bar {
+  position: sticky; top: 70px; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 10px; margin-bottom: 10px; background: var(--yellow); color: #000; border: var(--stroke) solid var(--ink);
+  border-radius: var(--radius); box-shadow: var(--shadow-sm); font-size: 14px;
+}
+.timeline {
+  position: relative; background: var(--surface); border: var(--stroke) solid var(--ink); border-radius: var(--radius);
+  box-shadow: var(--shadow); cursor: copy; overflow: hidden;
+}
+.timeline.is-placing { cursor: crosshair; outline: 3px dashed var(--magenta); outline-offset: 3px; }
+.hour-row { position: absolute; left: 0; right: 0; border-top: 1.5px solid var(--surface-2); }
+.hour-row:first-child { border-top: none; }
+.hour-row::after { content: ''; position: absolute; left: 54px; right: 0; top: 50%; border-top: 1px dashed var(--surface-2); }
+.hour-label {
+  position: absolute; left: 0; top: 0; width: 50px; padding: 3px 6px 0 0; text-align: right;
+  font-size: 10.5px; font-weight: 800; color: var(--muted); text-transform: uppercase;
+}
+.now-line { position: absolute; right: 0; height: 0; border-top: 3px solid var(--magenta); z-index: 3; pointer-events: none; }
+.now-line span { position: absolute; left: -6px; top: -7.5px; width: 12px; height: 12px; background: var(--magenta); border: 2px solid var(--ink); }
+.block {
+  position: absolute; z-index: 2; display: flex; gap: 6px; align-items: flex-start; padding: 4px 6px; overflow: hidden;
+  background: var(--surface); color: #000; border: 2px solid #000; border-radius: var(--radius); box-shadow: 2px 2px 0 #000; cursor: pointer;
+}
+.effort-bg-S { background: #ffffff; }
+.effort-bg-M { background: var(--teal); }
+.effort-bg-L { background: var(--magenta); }
+.block.is-done { opacity: 0.55; }
+.block.is-done .block-title { text-decoration: line-through; }
+.block-check {
+  flex: none; width: 18px; height: 18px; display: grid; place-items: center; background: #fff; color: #000;
+  border: 2px solid #000; border-radius: 3px; font-size: 11px; font-weight: 900; padding: 0;
+}
+.block-text { display: flex; flex-direction: column; min-width: 0; }
+.block-title { font-size: 13px; font-weight: 800; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.block-time { font-size: 11px; font-weight: 600; }
+.sheet-title { font-family: var(--font-head); text-transform: uppercase; font-size: 15px; padding: 4px 0; }
+.auto-w { width: auto; }
+.meta-time { color: var(--text); font-weight: 700; }

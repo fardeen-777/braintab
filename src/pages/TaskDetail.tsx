@@ -51,7 +51,36 @@ export function TaskDetail() {
         onChange={(do_date) => up({ do_date })}
         quick={[{ label: 'Today', value: today }, { label: 'Tomorrow', value: addDays(today, 1) }]}
       />
-      <DateField label="Deadline" value={task.deadline} onChange={(deadline) => up({ deadline })} />
+      <div className="field">
+        <span className="label">Time on the calendar</span>
+        <div className="date-row">
+          <input
+            type="time"
+            step={900}
+            value={task.start_time?.slice(0, 5) ?? ''}
+            onChange={(e) => {
+              const v = e.target.value;
+              if (!v) return up({ start_time: null, duration_min: null });
+              up({ start_time: v, duration_min: task.duration_min ?? 60, do_date: task.do_date ?? today });
+            }}
+          />
+          {task.start_time && (
+            <select
+              className="auto-w"
+              aria-label="Length"
+              value={task.duration_min ?? 60}
+              onChange={(e) => up({ duration_min: Number(e.target.value) })}
+            >
+              {[15, 30, 45, 60, 90, 120, 180, 240].map((m) => (
+                <option key={m} value={m}>{m < 60 ? `${m} min` : `${m / 60} hr`}</option>
+              ))}
+            </select>
+          )}
+          {task.start_time && <button type="button" className="pill" onClick={() => up({ start_time: null, duration_min: null })}>Clear</button>}
+        </div>
+        {!task.start_time && <span className="hint">Optional. Plan it into an hour on the do date.</span>}
+      </div>
+            <DateField label="Deadline" value={task.deadline} onChange={(deadline) => up({ deadline })} />
 
       <label className="toggle-row">
         <input

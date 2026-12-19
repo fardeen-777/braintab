@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useIsFetching } from '@tanstack/react-query';
 import { useAppData, useToday } from '../data/store';
@@ -8,10 +8,10 @@ import { useTheme } from '../lib/theme';
 
 const TABS = [
   { to: '/', label: 'Today', icon: '◉' },
+  { to: '/calendar', label: 'Plan', icon: '▦' },
   { to: '/tasks', label: 'Tasks', icon: '☰' },
   { to: '/goals', label: 'Goals', icon: '◎' },
   { to: '/ideas', label: 'Ideas', icon: '✦' },
-  { to: '/tracks', label: 'Tracks', icon: '⚡' },
 ];
 
 export function Layout() {
@@ -21,6 +21,8 @@ export function Layout() {
   const { isError, error } = useAppData();
   const syncing = useIsFetching() > 0;
   const { pathname } = useLocation();
+  // Each screen opens at the top (the calendar then scrolls itself to the working hours).
+  useEffect(() => { if (pathname !== '/calendar') window.scrollTo(0, 0); }, [pathname]);
   const isDetail = /^\/(task|goal|idea)\/|^\/settings/.test(pathname);
   const defaultKind = pathname.startsWith('/ideas') ? 'idea' : pathname.startsWith('/goals') ? 'goal' : 'task';
 

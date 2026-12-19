@@ -30,6 +30,9 @@ export function compareTasks(a: Task, b: Task): number {
   const ad = a.do_date ?? a.deadline ?? '9999';
   const bd = b.do_date ?? b.deadline ?? '9999';
   if (ad !== bd) return ad < bd ? -1 : 1;
+  // Timed tasks first, in time order
+  const at = a.start_time ?? '99', bt = b.start_time ?? '99';
+  if (at !== bt) return at < bt ? -1 : 1;
   return a.created_at < b.created_at ? 1 : -1;
 }
 

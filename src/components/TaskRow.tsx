@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useActions, useData, useDeleteTaskWithUndo, useToday } from '../data/store';
 import { daysBetween, relativeDay } from '../lib/dates';
 import type { Task } from '../lib/types';
+import { timeRange } from '../lib/calendar';
 
 export function TaskRow({ task, hideGoal }: { task: Task; hideGoal?: boolean }) {
   const { toggleTaskDone } = useActions();
@@ -15,7 +16,9 @@ export function TaskRow({ task, hideGoal }: { task: Task; hideGoal?: boolean }) 
     .map((l) => data.goals.find((g) => g.id === l.goal_id)?.title)
     .filter(Boolean) as string[];
 
-  const meta: { text: string; tone?: 'warn' | 'bad' | 'quiet' }[] = [];
+  const meta: { text: string; tone?: 'warn' | 'bad' | 'quiet' | 'time' }[] = [];
+  const range = timeRange(task);
+  if (range && !done) meta.push({ text: `⏱ ${range}`, tone: 'time' });
   if (task.is_continuing && task.do_date && task.do_date <= today) {
     meta.push({ text: `day ${daysBetween(task.do_date, today) + 1}` });
   } else if (task.do_date && !done && task.do_date !== today) {

@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useActions, useToday } from '../data/store';
-import { addDays } from '../lib/dates';
+import { addDays, relativeDay } from '../lib/dates';
+import { formatTime } from '../lib/calendar';
 import { useToast } from './Toast';
 
 type Kind = 'task' | 'idea' | 'goal';
 type When = 'today' | 'tomorrow' | 'none';
 
 /** Fast capture: type, Enter, done. Details can be added after from the item's own screen. */
-export function QuickAdd({ onClose, defaultKind = 'task' }: { onClose: () => void; defaultKind?: Kind }) {
-  const [kind, setKind] = useState<Kind>(defaultKind);
+export function QuickAdd({
+  onClose, defaultKind = 'task', at,
+}: { onClose: () => void; defaultKind?: Kind; at?: { date: string; time: string } }) {
+  const [kind, setKind] = useState<Kind>(at ? 'task' : defaultKind);
   const [title, setTitle] = useState('');
   const [when, setWhen] = useState<When>('today');
   const input = useRef<HTMLInputElement>(null);
@@ -25,8 +28,8 @@ export function QuickAdd({ onClose, defaultKind = 'task' }: { onClose: () => voi
     if (!t) return;
     let path = '';
     if (kind === 'task') {
-      const do_date = when === 'today' ? today : when === 'tomorrow' ? addDays(today, 1) : null;
-      path = `/task/${actions.addTask(t, { do_date })}`;
+      const do_date = at ? at.date : when === 'today' ? today : when === 'tomorrow' ? addDays(today, 1) : null;
+      path = `/task/${actions.addTask(t, { do_date, start_time: at?.time ?? null })}`;
     } else if (kind === 'idea') {
       path = `/idea/${actions.addIdea(t)}`;
     } else {
@@ -45,6 +48,9 @@ export function QuickAdd({ onClose, defaultKind = 'task' }: { onClose: () => voi
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Quick add">
+        {at ? (
+          <div className="sheet-title">New task · {relativeDay(at.date, today)} at {formatTime(at.time)}</div>
+        ) : (
         <div className="segmented">
           {(['task', 'idea', 'goal'] as Kind[]).map((k) => (
             <button key={k} className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>
@@ -52,6 +58,7 @@ export function QuickAdd({ onClose, defaultKind = 'task' }: { onClose: () => voi
             </button>
           ))}
         </div>
+        )}
         <input
           ref={input}
           className="big-input"
@@ -61,7 +68,7 @@ export function QuickAdd({ onClose, defaultKind = 'task' }: { onClose: () => voi
           onKeyDown={(e) => e.key === 'Enter' && save(false)}
           enterKeyHint="done"
         />
-        {kind === 'task' && (
+        {kind === 'task' && !at && (
           <div className="segmented small">
             {([['today', 'Today'], ['tomorrow', 'Tomorrow'], ['none', 'No date']] as [When, string][]).map(([k, label]) => (
               <button key={k} className={when === k ? 'on' : ''} onClick={() => setWhen(k)}>{label}</button>

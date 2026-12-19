@@ -169,18 +169,22 @@ export function useActions() {
     // ---------- Tasks ----------
     const addTask = (
       title: string,
-      opts: { goalIds?: string[]; do_date?: string | null; deadline?: string | null } = {},
+      opts: { goalIds?: string[]; do_date?: string | null; deadline?: string | null; start_time?: string | null; duration_min?: number | null } = {},
     ): string => {
       const task: Task = {
         id: uuid(), title, notes: null, kind: 'one_off', effort: 'S',
         do_date: opts.do_date ?? null, deadline: opts.deadline ?? null,
         is_continuing: false, carry_count: 0, status: 'open', created_at: now(), completed_at: null, deleted_at: null,
+        start_time: opts.start_time ?? null, duration_min: opts.start_time ? opts.duration_min ?? 60 : null,
       };
       const links = (opts.goalIds ?? []).map((goal_id) => ({ task_id: task.id, goal_id }));
       mutate(
         (d) => ({ ...d, tasks: [...d.tasks, task], taskGoals: [...d.taskGoals, ...links] }),
         async () => {
-          check(await supabase.from('tasks').insert({ id: task.id, title, do_date: task.do_date, deadline: task.deadline }));
+          check(await supabase.from('tasks').insert({
+            id: task.id, title, do_date: task.do_date, deadline: task.deadline,
+            ...(task.start_time ? { start_time: task.start_time, duration_min: task.duration_min } : {}),
+          }));
           if (links.length) check(await supabase.from('task_goals').insert(links));
         },
       );

@@ -44,6 +44,8 @@ export interface Task {
   created_at: string;
   completed_at: string | null;
   deleted_at: string | null;
+  start_time?: string | null;   // 'HH:MM' (Postgres returns 'HH:MM:SS')
+  duration_min?: number | null;
 }
 
 export interface IdeaGoal { idea_id: string; goal_id: string }

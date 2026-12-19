@@ -12,6 +12,7 @@ import { GoalDetail } from './pages/GoalDetail';
 import { Ideas } from './pages/Ideas';
 import { IdeaDetail } from './pages/IdeaDetail';
 import { Settings, Tracks } from './pages/Misc';
+import { Calendar } from './pages/Calendar';
 
 export function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -39,6 +40,7 @@ export function App() {
           <Route path="/goal/:id" element={<GoalDetail />} />
           <Route path="/ideas" element={<Ideas />} />
           <Route path="/idea/:id" element={<IdeaDetail />} />
+          <Route path="/calendar" element={<Calendar />} />
           <Route path="/tracks" element={<Tracks />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="*" element={<Today />} />
