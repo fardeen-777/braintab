@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Ideas } from './Ideas';
+import { RenameSheet } from '../components/Fields';
 import { subGoals, tasksOfGoal, useActions, useData, useToday } from '../data/store';
 import { relativeDay } from '../lib/dates';
 import type { AppData, Goal } from '../lib/types';
@@ -20,11 +21,15 @@ export function isStalled(d: AppData, goal: Goal) {
 
 function GoalCard({ goal }: { goal: Goal }) {
   const d = useData();
+  const { updateGoal } = useActions();
+  const [renaming, setRenaming] = useState(false);
   const today = useToday();
   const subs = subGoals(d, goal.id);
   const s = goalStats(d, goal);
   return (
-    <div className="card">
+    <div className="card has-edit">
+      <button className="card-edit" aria-label={`Edit "${goal.title}"`} title="Edit name" onClick={() => setRenaming(true)}>✎</button>
+      {renaming && <RenameSheet title={goal.title} onSave={(title) => updateGoal(goal.id, { title })} onClose={() => setRenaming(false)} />}
       <Link to={`/goal/${goal.id}`} className="card-main">
         <div className="card-title">{goal.title}</div>
         <div className="card-meta">

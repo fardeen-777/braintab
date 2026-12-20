@@ -5,6 +5,10 @@ import { supabase } from '../lib/supabase';
 import { PERSIST_KEY } from '../persist';
 import { useTheme, type ThemeChoice } from '../lib/theme';
 import { Segmented } from '../components/Fields';
+import { useAppData } from '../data/store';
+import { useJournal } from '../data/journal';
+import { download, goalsCsv, ideasCsv, journalCsv, savedCsv, tasksCsv, timelineCsv } from '../lib/exportCsv';
+import { useToast } from '../components/Toast';
 
 export function Tracks() {
   return (
@@ -21,6 +25,14 @@ export function Settings() {
   const qc = useQueryClient();
   const { choice, setTheme } = useTheme();
   const [email, setEmail] = useState('');
+  const app = useAppData().data;
+  const { data: journal } = useJournal();
+  const toast = useToast();
+  const stamp = new Date().toISOString().slice(0, 10);
+  const save = (name: string, make: () => string) => {
+    if (!app) { toast('Data is still loading, try again in a moment', 'error'); return; }
+    download(`braintab_${name}_${stamp}.csv`, make());
+  };
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? ''));
   }, []);
@@ -50,6 +62,18 @@ export function Settings() {
       <div className="field">
         <span className="label">New day starts at</span>
         <span>4:00 AM</span>
+      </div>
+      <div className="field">
+        <span className="label">Export data (CSV, opens in Excel)</span>
+        <button className="btn" onClick={() => app && save('timeline', () => timelineCsv(app, journal))}>⬇ Everything: timeline of what happened when</button>
+        <div className="export-grid">
+          <button className="btn" onClick={() => app && save('tasks', () => tasksCsv(app))}>⬇ Tasks</button>
+          <button className="btn" onClick={() => app && save('goals', () => goalsCsv(app))}>⬇ Goals</button>
+          <button className="btn" onClick={() => app && save('ideas', () => ideasCsv(app))}>⬇ Ideas</button>
+          <button className="btn" onClick={() => save('journal', () => journalCsv(journal))}>⬇ Journal log</button>
+          <button className="btn" onClick={() => save('saved', () => savedCsv(journal))}>⬇ Saved items</button>
+        </div>
+        <span className="hint">Includes statuses, created and done times, deadlines and notes. Tasks in the bin are included and marked.</span>
       </div>
       <button className="btn danger" onClick={signOut}>Sign out</button>
       <p className="hint">BrainTab v{__APP_VERSION__}</p>

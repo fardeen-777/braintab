@@ -1,7 +1,25 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { goalIdsOfIdea, useActions, useData } from '../data/store';
-import { IDEA_STATUSES, type IdeaStatus } from '../lib/types';
+import { IDEA_STATUSES, type Idea, type IdeaStatus } from '../lib/types';
+import { RenameSheet } from '../components/Fields';
+
+function IdeaCard({ idea, goals }: { idea: Idea; goals: number }) {
+  const { updateIdea } = useActions();
+  const [renaming, setRenaming] = useState(false);
+  return (
+    <div className="card has-edit">
+      <button className="card-edit" aria-label={`Edit "${idea.title}"`} title="Edit name" onClick={() => setRenaming(true)}>✎</button>
+      {renaming && <RenameSheet title={idea.title} onSave={(title) => updateIdea(idea.id, { title })} onClose={() => setRenaming(false)} />}
+      <Link to={`/idea/${idea.id}`} className="card-main">
+        <div className="card-title">{idea.title}</div>
+        <div className="card-meta">
+          {goals ? <span>{goals} goal{goals > 1 ? 's' : ''}</span> : idea.status !== 'dropped' && <span className="flag">not started · no goals</span>}
+        </div>
+      </Link>
+    </div>
+  );
+}
 
 const OPEN: IdeaStatus[] = ['spark', 'exploring', 'active', 'parked'];
 const CLOSED: IdeaStatus[] = ['realized', 'dropped'];
@@ -26,17 +44,7 @@ export function Ideas({ embedded }: { embedded?: boolean }) {
       <section key={status}>
         <h2 className="section-title">{label} · {ideas.length}</h2>
         <div className="cards">
-          {ideas.map((i) => {
-            const goals = goalIdsOfIdea(d, i.id).length;
-            return (
-              <Link key={i.id} to={`/idea/${i.id}`} className="card card-main">
-                <div className="card-title">{i.title}</div>
-                <div className="card-meta">
-                  {goals ? <span>{goals} goal{goals > 1 ? 's' : ''}</span> : status !== 'dropped' && <span className="flag">not started · no goals</span>}
-                </div>
-              </Link>
-            );
-          })}
+          {ideas.map((i) => <IdeaCard key={i.id} idea={i} goals={goalIdsOfIdea(d, i.id).length} />)}
         </div>
       </section>
     );

@@ -2,11 +2,14 @@ import { useCallback, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { useToast } from '../components/Toast';
+import { readText } from '../lib/ocr';
+import { isGenericTitle, parseProduct } from '../lib/productParse';
 
 export interface JournalEntry { id: string; entry_date: string; body: string; created_at: string }
 export interface SavedFile { id: string; saved_id: string; path: string; name: string; mime: string | null; size: number | null }
 export interface SavedItem {
   id: string; title: string; url: string | null; note: string | null; price: number | null; category: string | null;
+  ocr_text: string | null; sizes: string[] | null; store: string | null; product_type: string | null;
   bought: boolean; bought_at: string | null; created_at: string;
 }
 export interface JournalData { entries: JournalEntry[]; items: SavedItem[]; files: SavedFile[] }
@@ -45,7 +48,11 @@ async function fetchJournal(): Promise<JournalData> {
   [e, i, f].forEach(check);
   return {
     entries: (e.data ?? []) as JournalEntry[],
-    items: ((i.data ?? []) as SavedItem[]).map((x) => ({ ...x, price: x.price === null ? null : Number(x.price) })),
+    items: ((i.data ?? []) as SavedItem[]).map((x) => ({
+      ...x,
+      price: x.price === null ? null : Number(x.price),
+      ocr_text: x.ocr_text ?? null, sizes: x.sizes ?? null, store: x.store ?? null, product_type: x.product_type ?? null,
+    })),
     files: (f.data ?? []) as SavedFile[],
   };
 }
@@ -106,7 +113,7 @@ export function useJournalActions() {
       return id;
     };
 
-    const updateItem = (id: string, p: Partial<Pick<SavedItem, 'title' | 'url' | 'note' | 'price' | 'category'>>) => {
+    const updateItem = (id: string, p: Partial<Pick<SavedItem, 'title' | 'url' | 'note' | 'price' | 'category' | 'sizes' | 'store' | 'product_type'>>) => {
       patch((d) => ({ ...d, items: d.items.map((i) => (i.id === id ? { ...i, ...p } : i)) }));
       return run(async () => check(await supabase.from('saved_items').update(p).eq('id', id)));
     };
@@ -130,11 +137,38 @@ export function useJournalActions() {
         check(await supabase.from('saved_items').delete().eq('id', id));
       });
     };
+    /** Reads text off screenshots on the phone and fills price, sizes, store, type and (for plain file names) the title. */
+    const scanItem = async (item: Pick<SavedItem, 'id' | 'title' | 'price' | 'category' | 'store'>, blobs: Blob[]) => {
+      try {
+        const text = (await readText(blobs)).trim();
+        if (!text) { toast('No text found in the screenshot'); return; }
+        const info = parseProduct(text);
+        const upd: Partial<SavedItem> = { ocr_text: text.slice(0, 8000) };
+        const found: string[] = [];
+        if (info.price !== null && item.price === null) { upd.price = info.price; found.push('price'); }
+        if (info.sizes.length) { upd.sizes = info.sizes; found.push('sizes'); }
+        if (info.store && !item.store) { upd.store = info.store; found.push('store'); }
+        if (info.productType) { upd.product_type = info.productType; found.push('type'); }
+        if (info.titleGuess && isGenericTitle(item.title)) upd.title = info.titleGuess;
+        if (!item.category && (info.productType || (info.price !== null && info.sizes.length))) upd.category = 'Shopping';
+        patch((d) => ({ ...d, items: d.items.map((i) => (i.id === item.id ? { ...i, ...upd } : i)) }));
+        check(await supabase.from('saved_items').update(upd).eq('id', item.id));
+        toast(found.length ? `Read screenshot ✓ found ${found.join(', ')}` : 'Read screenshot ✓ (text saved for search)');
+      } catch (e) {
+        toast(`Couldn't read screenshot: ${(e as Error).message}`, 'error');
+      }
+      refresh();
+    };
+    const fileBlob = async (f: SavedFile): Promise<Blob> => {
+      const { data, error } = await supabase.storage.from('journal-files').createSignedUrl(f.path, 600);
+      if (error || !data) throw new Error(error?.message ?? 'no link');
+      return (await fetch(data.signedUrl)).blob();
+    };
     const openFile = async (f: SavedFile) => {
       const { data, error } = await supabase.storage.from('journal-files').createSignedUrl(f.path, 3600);
       if (error || !data) { toast(`Couldn't open file: ${error?.message ?? 'unknown error'}`, 'error'); return; }
       window.open(data.signedUrl, '_blank', 'noopener');
     };
-    return { addEntry, updateEntry, deleteEntry, addItem, updateItem, setBought, addFiles, removeFile, deleteItem, openFile };
+    return { addEntry, updateEntry, deleteEntry, addItem, updateItem, setBought, addFiles, removeFile, deleteItem, openFile, scanItem, fileBlob };
   }, [run, patch, toast]);
 }
