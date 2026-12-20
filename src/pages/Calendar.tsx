@@ -5,11 +5,12 @@ import { addDays, fromIso } from '../lib/dates';
 import { DEFAULT_DURATION, formatTime, fromMinutes, layoutDay, timeRange, weekOf } from '../lib/calendar';
 import { viewOf } from '../lib/views';
 import { QuickAdd } from '../components/QuickAdd';
+import { RenameSheet } from '../components/Fields';
 import type { Task } from '../lib/types';
 
 const HOUR = 60;          // px per hour
 const GUTTER = 54;        // px for hour labels
-const SLOT = 30;          // minutes a tap snaps to
+const SLOT = 15;          // minutes a tap snaps to
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -23,7 +24,9 @@ export function Calendar() {
   const setDay = (d: string) => setParams({ d }, { replace: true });
   const [placing, setPlacing] = useState<Task | null>(null);
   const [adding, setAdding] = useState<string | null>(null); // 'HH:MM'
+  const [renaming, setRenaming] = useState<Task | null>(null);
   const grid = useRef<HTMLDivElement>(null);
+  const head = useRef<HTMLDivElement>(null);
   const week = weekOf(day);
   const isToday = day === today;
 
@@ -47,7 +50,7 @@ export function Calendar() {
     if (!grid.current) return;
     const now = new Date();
     const hour = isToday ? Math.max(0, now.getHours() - 1) : 7;
-    const y = grid.current.getBoundingClientRect().top + window.scrollY + hour * HOUR - 140;
+    const y = grid.current.getBoundingClientRect().top + window.scrollY + hour * HOUR - 68 - (head.current?.offsetHeight ?? 150);
     window.scrollTo({ top: Math.max(0, y) });
   }, [day, isToday]);
 
@@ -78,6 +81,7 @@ export function Calendar() {
     <div>
       <h1 className="page-title">Calendar</h1>
 
+      <div className="cal-top" ref={head}>
       <div className="week-nav">
         <button className="icon-btn" aria-label="Previous week" onClick={() => setDay(addDays(day, -7))}>‹</button>
         <div className="week-strip">
@@ -111,13 +115,12 @@ export function Calendar() {
           <span className="label">To place · tap one, then tap a time</span>
           <div className="chips">
             {untimed.map((t) => (
-              <button
-                key={t.id}
-                className={`chip tray-chip ${placing?.id === t.id ? 'on' : ''}`}
-                onClick={() => setPlacing(placing?.id === t.id ? null : t)}
-              >
-                {t.title}{t.do_date && t.do_date < day ? ' ↻' : ''}
-              </button>
+              <span key={t.id} className={`chip tray-chip ${placing?.id === t.id ? 'on' : ''}`}>
+                <button className="chip-main" onClick={() => setPlacing(placing?.id === t.id ? null : t)}>
+                  {t.title}{t.do_date && t.do_date < day ? ' ↻' : ''}
+                </button>
+                <button className="chip-edit" aria-label={`Edit "${t.title}"`} onClick={() => setRenaming(t)}>✎</button>
+              </span>
             ))}
           </div>
         </div>
@@ -128,6 +131,7 @@ export function Calendar() {
           <button className="btn small-btn" onClick={() => setPlacing(null)}>Cancel</button>
         </div>
       )}
+      </div>
 
       <div className={`timeline ${placing ? 'is-placing' : ''}`} ref={grid} style={{ height: 24 * HOUR }} onClick={onGridClick}>
         {Array.from({ length: 24 }, (_, h) => (
@@ -169,6 +173,7 @@ export function Calendar() {
         })}
       </div>
 
+      {renaming && <RenameSheet title={renaming.title} onSave={(title) => a.updateTask(renaming.id, { title })} onClose={() => setRenaming(null)} />}
       {adding && <QuickAdd onClose={() => setAdding(null)} at={{ date: day, time: adding }} />}
     </div>
   );

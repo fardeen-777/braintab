@@ -1,10 +1,14 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { goalIdsOfTask, useActions, useData, useDeleteTaskWithUndo, useTaskAny, useToday } from '../data/store';
 import { addDays } from '../lib/dates';
-import { BlurInput, DateField, Segmented } from '../components/Fields';
+import { BlurInput, DateField, Segmented, TimeField } from '../components/Fields';
 import { GoalPicker } from '../components/GoalPicker';
 import { BinIcon } from '../components/TaskRow';
 import type { Effort } from '../lib/types';
+
+const DURATIONS = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 75, 90, 105, 120, 150, 180, 240, 300, 360];
+const durations = (cur: number) => (DURATIONS.includes(cur) ? DURATIONS : [...DURATIONS, cur].sort((a, b) => a - b));
+const lengthLabel = (m: number) => (m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} hr ${m % 60} min` : `${m / 60} hr`);
 
 export function TaskDetail() {
   const { id } = useParams();
@@ -34,6 +38,7 @@ export function TaskDetail() {
           </div>
         </div>
       )}
+      <span className="label">Task name · tap to edit</span>
       <BlurInput className="title-input" value={task.title} required onSave={(title) => up({ title })} />
 
       <div className="field">
@@ -54,12 +59,9 @@ export function TaskDetail() {
       <div className="field">
         <span className="label">Time on the calendar</span>
         <div className="date-row">
-          <input
-            type="time"
-            step={900}
-            value={task.start_time?.slice(0, 5) ?? ''}
-            onChange={(e) => {
-              const v = e.target.value;
+          <TimeField
+            value={task.start_time?.slice(0, 5) ?? null}
+            onChange={(v) => {
               if (!v) return up({ start_time: null, duration_min: null });
               up({ start_time: v, duration_min: task.duration_min ?? 60, do_date: task.do_date ?? today });
             }}
@@ -71,8 +73,8 @@ export function TaskDetail() {
               value={task.duration_min ?? 60}
               onChange={(e) => up({ duration_min: Number(e.target.value) })}
             >
-              {[15, 30, 45, 60, 90, 120, 180, 240].map((m) => (
-                <option key={m} value={m}>{m < 60 ? `${m} min` : `${m / 60} hr`}</option>
+              {durations(task.duration_min ?? 60).map((m) => (
+                <option key={m} value={m}>{lengthLabel(m)}</option>
               ))}
             </select>
           )}

@@ -1,11 +1,14 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { RenameSheet } from './Fields';
 import { useActions, useData, useDeleteTaskWithUndo, useToday } from '../data/store';
 import { daysBetween, relativeDay } from '../lib/dates';
 import type { Task } from '../lib/types';
 import { timeRange } from '../lib/calendar';
 
 export function TaskRow({ task, hideGoal }: { task: Task; hideGoal?: boolean }) {
-  const { toggleTaskDone } = useActions();
+  const { toggleTaskDone, updateTask } = useActions();
+  const [renaming, setRenaming] = useState(false);
   const binTask = useDeleteTaskWithUndo();
   const data = useData();
   const today = useToday();
@@ -53,9 +56,11 @@ export function TaskRow({ task, hideGoal }: { task: Task; hideGoal?: boolean }) 
           ))}
         </span>
       </Link>
+      <button className="row-bin" aria-label={`Edit "${task.title}"`} title="Edit name" onClick={() => setRenaming(true)}>✎</button>
       <button className="row-bin" aria-label={`Delete "${task.title}"`} title="Move to bin" onClick={() => binTask(task)}>
         <BinIcon />
       </button>
+      {renaming && <RenameSheet title={task.title} onSave={(title) => updateTask(task.id, { title })} onClose={() => setRenaming(false)} />}
     </div>
   );
 }

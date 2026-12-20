@@ -65,3 +65,54 @@ export function Segmented<T extends string>({
     </div>
   );
 }
+
+/** Time picker with every 5 minutes: hour, minute and AM/PM dropdowns. value/onChange use 'HH:MM'. */
+export function TimeField({ value, onChange }: { value: string | null; onChange: (v: string | null) => void }) {
+  const [h24, m] = value ? value.split(':').map(Number) : [NaN, NaN];
+  const has = value !== null && !Number.isNaN(h24);
+  const pm = has && h24 >= 12;
+  const h12 = has ? (h24 % 12 === 0 ? 12 : h24 % 12) : '';
+  const minutes = Array.from({ length: 12 }, (_, i) => i * 5);
+  if (has && !minutes.includes(m)) minutes.push(m); // keep an older odd minute (e.g. 10:07) visible
+  minutes.sort((a, b) => a - b);
+  const emit = (hh: number, mm: number, isPm: boolean) => {
+    const h = (hh % 12) + (isPm ? 12 : 0);
+    onChange(`${String(h).padStart(2, '0')}:${String(mm).padStart(2, '0')}`);
+  };
+  return (
+    <div className="time-field">
+      <select aria-label="Hour" value={h12} onChange={(e) => e.target.value ? emit(Number(e.target.value), has ? m : 0, pm) : onChange(null)}>
+        <option value="">--</option>
+        {Array.from({ length: 12 }, (_, i) => i + 1).map((h) => <option key={h} value={h}>{h}</option>)}
+      </select>
+      <span>:</span>
+      <select aria-label="Minute" value={has ? m : ''} disabled={!has} onChange={(e) => emit(h12 as number, Number(e.target.value), pm)}>
+        {minutes.map((mm) => <option key={mm} value={mm}>{String(mm).padStart(2, '0')}</option>)}
+      </select>
+      <select aria-label="AM or PM" value={pm ? 'pm' : 'am'} disabled={!has} onChange={(e) => emit(h12 as number, m, e.target.value === 'pm')}>
+        <option value="am">AM</option>
+        <option value="pm">PM</option>
+      </select>
+    </div>
+  );
+}
+
+/** Small pop-up to rename something fast. */
+export function RenameSheet({ title, onSave, onClose }: { title: string; onSave: (t: string) => void; onClose: () => void }) {
+  const [v, setV] = useState(title);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => { input.current?.focus(); input.current?.select(); }, []);
+  const save = () => { const t = v.trim(); if (t) { if (t !== title) onSave(t); onClose(); } };
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Rename">
+        <div className="sheet-title">Edit name</div>
+        <input ref={input} className="big-input" value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} enterKeyHint="done" />
+        <div className="row-actions">
+          <button className="btn ghost" onClick={onClose}>Cancel</button>
+          <button className="btn primary" onClick={save} disabled={!v.trim()}>Save</button>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -6,7 +6,7 @@ import { IDEA_STATUSES, type IdeaStatus } from '../lib/types';
 const OPEN: IdeaStatus[] = ['spark', 'exploring', 'active', 'parked'];
 const CLOSED: IdeaStatus[] = ['realized', 'dropped'];
 
-export function Ideas() {
+export function Ideas({ embedded }: { embedded?: boolean }) {
   const d = useData();
   const { addIdea } = useActions();
   const [title, setTitle] = useState('');
@@ -46,7 +46,7 @@ export function Ideas() {
 
   return (
     <div>
-      <h1 className="page-title">Ideas</h1>
+      {!embedded && <h1 className="page-title">Ideas</h1>}
       <div className="inline-add">
         <input placeholder="Capture an idea…" value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
         <button className="btn primary" onClick={add} disabled={!title.trim()}>Add</button>
