@@ -381,3 +381,8 @@ section { margin-top: 22px; }
 .saved-edit { margin-top: 12px; padding-top: 12px; border-top: 2px dashed var(--ink); }
 .saved-card.is-done .card-title { text-decoration: line-through; opacity: 0.7; }
 .file-row { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-weight: 600; font-size: 14px; word-break: break-all; }
+
+.cat-filter { margin-top: 14px; }
+.cat-filter .chip.on, .pill.suggest { background: var(--yellow); color: #000; }
+.pill.suggest { font-weight: 800; }
+.cat-badge { background: var(--teal); color: #000; border: 2px solid var(--ink); border-radius: var(--radius); padding: 0 6px; font-weight: 800; font-size: 12px; }

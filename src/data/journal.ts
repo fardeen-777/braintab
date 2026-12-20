@@ -6,7 +6,7 @@ import { useToast } from '../components/Toast';
 export interface JournalEntry { id: string; entry_date: string; body: string; created_at: string }
 export interface SavedFile { id: string; saved_id: string; path: string; name: string; mime: string | null; size: number | null }
 export interface SavedItem {
-  id: string; title: string; url: string | null; note: string | null; price: number | null;
+  id: string; title: string; url: string | null; note: string | null; price: number | null; category: string | null;
   bought: boolean; bought_at: string | null; created_at: string;
 }
 export interface JournalData { entries: JournalEntry[]; items: SavedItem[]; files: SavedFile[] }
@@ -92,18 +92,21 @@ export function useJournalActions() {
       }
     };
 
-    const addItem = (v: { title: string; url: string; note: string; price: string }, files: File[]) =>
-      run(async () => {
-        const id = crypto.randomUUID();
+    const addItem = async (v: { title: string; url: string; note: string; price: string; category?: string | null }, files: File[]): Promise<string> => {
+      const id = crypto.randomUUID();
+      await run(async () => {
         const price = v.price.trim() === '' ? null : Number(v.price);
         check(await supabase.from('saved_items').insert({
           id, title: v.title.trim(), url: v.url.trim() || null, note: v.note.trim() || null,
           price: price !== null && Number.isFinite(price) ? price : null,
+          ...(v.category ? { category: v.category } : {}),
         }));
         await uploadFiles(id, files);
       });
+      return id;
+    };
 
-    const updateItem = (id: string, p: Partial<Pick<SavedItem, 'title' | 'url' | 'note' | 'price'>>) => {
+    const updateItem = (id: string, p: Partial<Pick<SavedItem, 'title' | 'url' | 'note' | 'price' | 'category'>>) => {
       patch((d) => ({ ...d, items: d.items.map((i) => (i.id === id ? { ...i, ...p } : i)) }));
       return run(async () => check(await supabase.from('saved_items').update(p).eq('id', id)));
     };
