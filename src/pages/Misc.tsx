@@ -7,7 +7,7 @@ import { useTheme, type ThemeChoice } from '../lib/theme';
 import { Segmented } from '../components/Fields';
 import { useAppData } from '../data/store';
 import { useJournal } from '../data/journal';
-import { download, goalsCsv, ideasCsv, journalCsv, savedCsv, tasksCsv, timelineCsv } from '../lib/exportCsv';
+import { download, everythingCsv } from '../lib/exportCsv';
 import { useToast } from '../components/Toast';
 
 export function Tracks() {
@@ -29,9 +29,9 @@ export function Settings() {
   const { data: journal } = useJournal();
   const toast = useToast();
   const stamp = new Date().toISOString().slice(0, 10);
-  const save = (name: string, make: () => string) => {
+  const exportAll = () => {
     if (!app) { toast('Data is still loading, try again in a moment', 'error'); return; }
-    download(`braintab_${name}_${stamp}.csv`, make());
+    download(`braintab_export_${stamp}_v${__APP_VERSION__}.csv`, everythingCsv(app, journal, __APP_VERSION__));
   };
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? ''));
@@ -64,16 +64,9 @@ export function Settings() {
         <span>4:00 AM</span>
       </div>
       <div className="field">
-        <span className="label">Export data (CSV, opens in Excel)</span>
-        <button className="btn" onClick={() => app && save('timeline', () => timelineCsv(app, journal))}>⬇ Everything: timeline of what happened when</button>
-        <div className="export-grid">
-          <button className="btn" onClick={() => app && save('tasks', () => tasksCsv(app))}>⬇ Tasks</button>
-          <button className="btn" onClick={() => app && save('goals', () => goalsCsv(app))}>⬇ Goals</button>
-          <button className="btn" onClick={() => app && save('ideas', () => ideasCsv(app))}>⬇ Ideas</button>
-          <button className="btn" onClick={() => save('journal', () => journalCsv(journal))}>⬇ Journal log</button>
-          <button className="btn" onClick={() => save('saved', () => savedCsv(journal))}>⬇ Saved items</button>
-        </div>
-        <span className="hint">Includes statuses, created and done times, deadlines and notes. Tasks in the bin are included and marked.</span>
+        <span className="label">Export</span>
+        <button className="btn" onClick={exportAll}>⬇ Export everything (CSV)</button>
+        <span className="hint">One file with goals, ideas, tasks, journal and saved items, including statuses and dates. Upload it to an AI assistant to continue where you left off.</span>
       </div>
       <button className="btn danger" onClick={signOut}>Sign out</button>
       <p className="hint">BrainTab v{__APP_VERSION__}</p>

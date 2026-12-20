@@ -30,62 +30,41 @@ export function download(filename: string, csv: string) {
 }
 
 const goalName = (d: AppData, id: string) => d.goals.find((g) => g.id === id)?.title ?? '';
+const kv = (pairs: [string, Row[number]][]) => pairs.filter(([, v]) => v !== null && v !== undefined && v !== '').map(([k, v]) => `${k}=${v}`).join('; ');
 
-export function tasksCsv(d: AppData): string {
-  const names = (taskId: string) => d.taskGoals.filter((l) => l.task_id === taskId).map((l) => goalName(d, l.goal_id)).join('; ');
-  return toCsv(
-    ['Title', 'Status', 'In bin', 'Effort', 'Do date', 'Start time', 'Length (min)', 'Deadline', 'Continuing', 'Carried (times)', 'Created', 'Completed', 'Goals', 'Notes'],
-    d.tasks.map((t) => [t.title, t.status, t.deleted_at ? `yes (${local(t.deleted_at)})` : '', t.effort, t.do_date, t.start_time?.slice(0, 5), t.duration_min, t.deadline,
-      t.is_continuing ? 'yes' : '', t.carry_count, local(t.created_at), local(t.completed_at), names(t.id), t.notes]),
-  );
-}
+const README = 'One row per record. type = GOAL, IDEA, TASK, JOURNAL or SAVED. "linked" = parent goal (GOAL), goals served (TASK, IDEA). ' +
+  'created/closed are local date-times; closed = when a task/goal was completed or an idea realized or an item bought. ' +
+  'details holds extra fields as key=value pairs. Statuses: tasks open/done/dropped; goals active/paused/done/dropped; ideas spark/exploring/active/realized/parked/dropped.';
 
-export function goalsCsv(d: AppData): string {
-  return toCsv(
-    ['Goal', 'Sub-goal of', 'Status', 'Why', 'Deadline', 'Created', 'Done', 'Tasks done', 'Tasks total', 'Linked ideas'],
-    d.goals.map((g) => {
-      const ids = new Set(d.taskGoals.filter((l) => l.goal_id === g.id).map((l) => l.task_id));
-      const tasks = d.tasks.filter((t) => ids.has(t.id) && !t.deleted_at && t.status !== 'dropped');
-      const ideas = d.ideaGoals.filter((l) => l.goal_id === g.id).map((l) => d.ideas.find((i) => i.id === l.idea_id)?.title ?? '').join('; ');
-      return [g.title, g.parent_id ? goalName(d, g.parent_id) : '', g.status, g.why, g.deadline, local(g.created_at), local(g.done_at),
-        tasks.filter((t) => t.status === 'done').length, tasks.length, ideas];
-    }),
-  );
-}
+/** Everything in one file, condensed, so it can be handed to another assistant to pick up where things were left off. */
+export function everythingCsv(d: AppData, j: JournalData, version: string): string {
+  const rows: Row[] = [];
+  rows.push(['META', 'BrainTab export', '', '', local(new Date().toISOString()), '', '', '', `app_version=${version}`, README]);
 
-export function ideasCsv(d: AppData): string {
-  return toCsv(
-    ['Idea', 'Status', 'Notes', 'Captured', 'Realized', 'Goals'],
-    d.ideas.map((i) => [i.title, i.status, i.notes, local(i.created_at), local(i.realized_at),
-      d.ideaGoals.filter((l) => l.idea_id === i.id).map((l) => goalName(d, l.goal_id)).join('; ')]),
-  );
-}
-
-export function journalCsv(j: JournalData): string {
-  return toCsv(['Date', 'Entry', 'Written at'], j.entries.map((e) => [e.entry_date, e.body, local(e.created_at)]));
-}
-
-export function savedCsv(j: JournalData): string {
-  return toCsv(
-    ['Title', 'Category', 'Product type', 'Sizes', 'Price', 'Store', 'Link', 'Bought', 'Bought at', 'Note', 'Saved at', 'Files'],
-    j.items.map((i) => [i.title, i.category, i.product_type, (i.sizes ?? []).join(' '), i.price, i.store, i.url, i.bought ? 'yes' : '', local(i.bought_at), i.note, local(i.created_at),
-      j.files.filter((f) => f.saved_id === i.id).map((f) => f.name).join('; ')]),
-  );
-}
-
-/** One list of everything that happened, oldest first: when each thing was created, done, realized, bought or written. */
-export function timelineCsv(d: AppData, j: JournalData): string {
-  const ev: { at: string; what: string; title: string; status: string; extra: string }[] = [];
-  const add = (at: string | null | undefined, what: string, title: string, status: string, extra = '') => { if (at) ev.push({ at, what, title, status, extra }); };
-  d.tasks.forEach((t) => {
-    add(t.created_at, 'Task created', t.title, t.status, t.do_date ? `do ${t.do_date}` : '');
-    add(t.completed_at, 'Task done', t.title, t.status);
-    add(t.deleted_at, 'Task binned', t.title, t.status);
+  const goals = [...d.goals].sort((a, b) => (a.parent_id ? 1 : 0) - (b.parent_id ? 1 : 0) || a.created_at.localeCompare(b.created_at));
+  goals.forEach((g) => {
+    const ids = new Set(d.taskGoals.filter((l) => l.goal_id === g.id).map((l) => l.task_id));
+    const t = d.tasks.filter((x) => ids.has(x.id) && !x.deleted_at && x.status !== 'dropped');
+    const ideas = d.ideaGoals.filter((l) => l.goal_id === g.id).map((l) => d.ideas.find((i) => i.id === l.idea_id)?.title ?? '').filter(Boolean).join(' | ');
+    rows.push(['GOAL', g.title, g.status, g.parent_id ? goalName(d, g.parent_id) : '', local(g.created_at), local(g.done_at), '', g.deadline,
+      kv([['tasks_done', `${t.filter((x) => x.status === 'done').length}/${t.length}`], ['from_ideas', ideas]]), g.why]);
   });
-  d.goals.forEach((g) => { add(g.created_at, 'Goal created', g.title, g.status); add(g.done_at, 'Goal done', g.title, g.status); });
-  d.ideas.forEach((i) => { add(i.created_at, 'Idea captured', i.title, i.status); add(i.realized_at, 'Idea realized', i.title, i.status); });
-  j.entries.forEach((e) => add(e.created_at, 'Journal entry', e.body.slice(0, 120), '', e.entry_date));
-  j.items.forEach((i) => { add(i.created_at, 'Saved item', i.title, i.category ?? ''); add(i.bought_at, 'Bought', i.title, i.category ?? ''); });
-  ev.sort((a, b) => a.at.localeCompare(b.at));
-  return toCsv(['When', 'What happened', 'Title', 'Status now', 'Detail'], ev.map((e) => [local(e.at), e.what, e.title, e.status, e.extra]));
+
+  d.ideas.forEach((i) => rows.push(['IDEA', i.title, i.status,
+    d.ideaGoals.filter((l) => l.idea_id === i.id).map((l) => goalName(d, l.goal_id)).filter(Boolean).join(' | '),
+    local(i.created_at), local(i.realized_at), '', '', '', i.notes]));
+
+  d.tasks.forEach((t) => rows.push(['TASK', t.title, t.status,
+    d.taskGoals.filter((l) => l.task_id === t.id).map((l) => goalName(d, l.goal_id)).filter(Boolean).join(' | '),
+    local(t.created_at), local(t.completed_at), t.do_date, t.deadline,
+    kv([['effort', t.effort], ['start', t.start_time?.slice(0, 5)], ['minutes', t.duration_min], ['continuing', t.is_continuing ? 'yes' : ''],
+      ['carried', t.carry_count || ''], ['in_bin', t.deleted_at ? local(t.deleted_at) : '']]), t.notes]));
+
+  j.entries.forEach((e) => rows.push(['JOURNAL', '', '', '', local(e.created_at), '', e.entry_date, '', '', e.body]));
+
+  j.items.forEach((i) => rows.push(['SAVED', i.title, i.bought ? 'bought' : 'saved', '', local(i.created_at), local(i.bought_at), '', '',
+    kv([['category', i.category], ['product_type', i.product_type], ['sizes', (i.sizes ?? []).join('/')], ['price', i.price], ['store', i.store], ['link', i.url],
+      ['files', j.files.filter((f) => f.saved_id === i.id).map((f) => f.name).join(' | ')]]), i.note]));
+
+  return toCsv(['type', 'title', 'status', 'linked', 'created', 'closed', 'do_date', 'deadline', 'details', 'notes'], rows);
 }
