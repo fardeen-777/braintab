@@ -19,6 +19,7 @@ export function IdeaDetail() {
   return (
     <div className="detail">
       <button className="back" onClick={() => navigate(-1)}>‹ Back</button>
+      <span className="label">Name · tap to edit</span>
       <BlurInput className="title-input" value={idea.title} required onSave={(title) => a.updateIdea(idea.id, { title })} />
 
       <div className="field">

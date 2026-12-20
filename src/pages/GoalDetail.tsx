@@ -43,6 +43,7 @@ export function GoalDetail() {
     <div className="detail">
       <button className="back" onClick={() => navigate(-1)}>‹ Back</button>
       {parent && <Link to={`/goal/${parent.id}`} className="crumb">↰ Sub-goal of {parent.title}</Link>}
+      <span className="label">Name · tap to edit</span>
       <BlurInput className="title-input" value={goal.title} required onSave={(title) => a.updateGoal(goal.id, { title })} />
       <div className="card-meta">
         <span>{stats.done}/{stats.total} tasks done{subs.length ? ' (incl. sub-goals)' : ''}</span>
