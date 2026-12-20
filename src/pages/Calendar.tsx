@@ -146,7 +146,7 @@ export function Calendar() {
           return (
             <div
               key={b.task.id}
-              className={`block effort-bg-${b.task.effort} ${done ? 'is-done' : ''}`}
+              className={`cal-block effort-bg-${b.task.effort} ${done ? 'is-done' : ''}`}
               style={{
                 top: (b.start / 60) * HOUR + 1,
                 height,

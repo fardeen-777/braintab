@@ -334,15 +334,15 @@ section { margin-top: 22px; }
 }
 .now-line { position: absolute; right: 0; height: 0; border-top: 3px solid var(--magenta); z-index: 3; pointer-events: none; }
 .now-line span { position: absolute; left: -6px; top: -7.5px; width: 12px; height: 12px; background: var(--magenta); border: 2px solid var(--ink); }
-.block {
+.cal-block {
   position: absolute; z-index: 2; display: flex; gap: 6px; align-items: flex-start; padding: 4px 6px; overflow: hidden;
   background: var(--surface); color: #000; border: 2px solid #000; border-radius: var(--radius); box-shadow: 2px 2px 0 #000; cursor: pointer;
 }
 .effort-bg-S { background: #ffffff; }
 .effort-bg-M { background: var(--teal); }
 .effort-bg-L { background: var(--magenta); }
-.block.is-done { opacity: 0.55; }
-.block.is-done .block-title { text-decoration: line-through; }
+.cal-block.is-done { opacity: 0.55; }
+.cal-block.is-done .block-title { text-decoration: line-through; }
 .block-check {
   flex: none; width: 18px; height: 18px; display: grid; place-items: center; background: #fff; color: #000;
   border: 2px solid #000; border-radius: 3px; font-size: 11px; font-weight: 900; padding: 0;
