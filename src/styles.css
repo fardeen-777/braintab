@@ -386,3 +386,12 @@ section { margin-top: 22px; }
 .cat-filter .chip.on, .pill.suggest { background: var(--yellow); color: #000; }
 .pill.suggest { font-weight: 800; }
 .cat-badge { background: var(--teal); color: #000; border: 2px solid var(--ink); border-radius: var(--radius); padding: 0 6px; font-weight: 800; font-size: 12px; }
+
+/* ---------- Search and filters ---------- */
+.search-box { margin-top: 14px; }
+.more-filters { margin-top: 10px; background: var(--surface); border: var(--stroke) solid var(--ink); border-radius: var(--radius); padding: 8px 10px; }
+.more-filters summary { font-weight: 800; cursor: pointer; }
+.more-filters .chips { margin-top: 10px; align-items: center; }
+.more-filters .chip.on { background: var(--yellow); color: #000; }
+.price-range { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.price-range input { min-width: 0; }

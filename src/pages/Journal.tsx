@@ -10,6 +10,7 @@ import { BinIcon } from '../components/TaskRow';
 import { useToast } from '../components/Toast';
 import { formatDay } from '../lib/dates';
 import { hasShared, takeShared } from '../lib/share';
+import { canScan } from '../lib/ocr';
 import { CATEGORY_NAMES, suggestCategory, type HistoryItem, type SuggestParts } from '../lib/categories';
 
 type Tab = 'log' | 'saved';
@@ -109,6 +110,20 @@ function Log() {
 
 /* -------------------------------------------------------------- Saved */
 
+const SIZE_WORD: Record<string, string> = { small: 'S', medium: 'M', large: 'L', xl: 'XL', xxl: 'XXL', xs: 'XS', '2xl': '2XL', '3xl': '3XL' };
+
+/** Every search word must match somewhere: title, note, link, store, type, category, sizes, file names or text read from the screenshot. */
+function matchesQuery(i: SavedItem, fileNames: string[], q: string): boolean {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const hay = [i.title, i.note, i.url, i.store, i.product_type, i.category, i.ocr_text, ...(i.sizes ?? []), ...fileNames].join(' ').toLowerCase();
+  return words.every((w) => {
+    const stem = w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w;
+    const sz = SIZE_WORD[w];
+    return hay.includes(stem) || (!!sz && !!i.sizes?.includes(sz));
+  });
+}
+
 const money = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 2 });
 const size = (b: number | null) => (b === null ? '' : b >= 1048576 ? ` · ${(b / 1048576).toFixed(1)} MB` : ` · ${Math.max(1, Math.round(b / 1024))} KB`);
 
@@ -121,6 +136,11 @@ function Saved() {
   const [showBought, setShowBought] = useState(false);
   const [cat, setCat] = useState<string>('all');
   const [openId, setOpenId] = useState<string | null>(null);
+  const [q, setQ] = useState('');
+  const [size, setSize] = useState<string | null>(null);
+  const [type, setType] = useState<string | null>(null);
+  const [pmin, setPmin] = useState('');
+  const [pmax, setPmax] = useState('');
 
   // Something was shared into the app: save it straight away with a suggested category.
   useEffect(() => {
@@ -135,11 +155,25 @@ function Saved() {
     void act.addItem({ title: title || 'Shared item', url: link, note, price: '', category }, files).then((id) => {
       setOpenId(id);
       toast(category ? `Saved ✓ · filed under ${category} (tap the card to change)` : 'Saved ✓');
+      const imgs = files.filter(canScan);
+      if (imgs.length) void act.scanItem({ id, title: title || 'Shared item', price: null, category, store: null }, imgs);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const matches = (i: SavedItem) => cat === 'all' || (cat === 'none' ? !i.category : i.category === cat);
+  const matches = (i: SavedItem) => {
+    if (!(cat === 'all' || (cat === 'none' ? !i.category : i.category === cat))) return false;
+    if (size && !i.sizes?.includes(size)) return false;
+    if (type && i.product_type !== type) return false;
+    if (pmin !== '' && (i.price === null || i.price < Number(pmin))) return false;
+    if (pmax !== '' && (i.price === null || i.price > Number(pmax))) return false;
+    return matchesQuery(i, data.files.filter((f) => f.saved_id === i.id).map((f) => f.name), q);
+  };
+  const allSizes = [...new Set(data.items.flatMap((i) => i.sizes ?? []))];
+  const types = new Map<string, number>();
+  data.items.forEach((i) => { if (i.product_type) types.set(i.product_type, (types.get(i.product_type) ?? 0) + 1); });
+  const filtersOn = [size, type, pmin, pmax].filter((v) => v !== null && v !== '').length;
+  const clearAll = () => { setQ(''); setCat('all'); setSize(null); setType(null); setPmin(''); setPmax(''); };
   const active = data.items.filter((i) => !i.bought && matches(i));
   const bought = data.items.filter((i) => i.bought && matches(i));
   const counts = new Map<string, number>();
@@ -155,6 +189,9 @@ function Saved() {
         ? <AddSaved onClose={() => setAdding(false)} />
         : <button className="btn primary block" style={{ marginTop: 0 }} onClick={() => setAdding(true)}>+ Save something</button>}
       {data.items.length > 0 && (
+        <input className="search-box" type="search" placeholder="Search: drop shoulder tee, shoes, daraz…" value={q} onChange={(e) => setQ(e.target.value)} />
+      )}
+      {data.items.length > 0 && (
         <div className="chips cat-filter">
           <button className={`chip ${cat === 'all' ? 'on' : ''}`} onClick={() => setCat('all')}>All {data.items.length}</button>
           {[...counts.entries()].sort().map(([name, n]) => (
@@ -163,8 +200,32 @@ function Saved() {
           {uncategorised > 0 && <button className={`chip ${cat === 'none' ? 'on' : ''}`} onClick={() => setCat('none')}>No category {uncategorised}</button>}
         </div>
       )}
+      {data.items.length > 0 && (
+        <details className="more-filters" open={filtersOn > 0}>
+          <summary>Size, type, price{filtersOn ? ` · ${filtersOn} on` : ''}</summary>
+          {allSizes.length > 0 && (
+            <div className="chips">
+              <span className="label">Size</span>
+              {allSizes.map((z) => <button key={z} className={`chip ${size === z ? 'on' : ''}`} onClick={() => setSize(size === z ? null : z)}>{z}</button>)}
+            </div>
+          )}
+          {types.size > 0 && (
+            <div className="chips">
+              <span className="label">Type</span>
+              {[...types.entries()].sort().map(([t, n]) => <button key={t} className={`chip ${type === t ? 'on' : ''}`} onClick={() => setType(type === t ? null : t)}>{t} {n}</button>)}
+            </div>
+          )}
+          <div className="price-range">
+            <span className="label">Price</span>
+            <input type="number" inputMode="decimal" min="0" placeholder="Min" value={pmin} onChange={(e) => setPmin(e.target.value)} />
+            <span>to</span>
+            <input type="number" inputMode="decimal" min="0" placeholder="Max" value={pmax} onChange={(e) => setPmax(e.target.value)} />
+          </div>
+        </details>
+      )}
+      {(q || filtersOn > 0 || cat !== 'all') && <button className="link-btn" onClick={clearAll}>Clear search and filters</button>}
       {!data.items.length && !adding && <p className="empty">Save links, screenshots, documents and things to buy.</p>}
-      {data.items.length > 0 && !active.length && !bought.length && <p className="empty">Nothing in this category.</p>}
+      {data.items.length > 0 && !active.length && !bought.length && <p className="empty">Nothing matches.</p>}
       <div className="cards" style={{ marginTop: 14 }}>{active.map(card)}</div>
       {bought.length > 0 && (
         <>
@@ -238,10 +299,16 @@ function AddSaved({ onClose }: { onClose: () => void }) {
   const save = async () => {
     setBusy(true);
     const t = title.trim() || (files[0]?.name ?? url.trim());
-    await act.addItem({ title: t, url, note, price, category }, files);
+    const id = await act.addItem({ title: t, url, note, price, category }, files);
     setBusy(false);
     toast('Saved');
     onClose();
+    const imgs = files.filter(canScan);
+    if (imgs.length) {
+      toast('Reading screenshot…');
+      const p = price.trim() === '' ? null : Number(price);
+      void act.scanItem({ id, title: t, price: p !== null && Number.isFinite(p) ? p : null, category, store: null }, imgs);
+    }
   };
 
   return (
@@ -273,6 +340,18 @@ function SavedCard({ item, files, defaultOpen }: { item: SavedItem; files: Saved
   const [open, setOpen] = useState(!!defaultOpen);
   const adder = useRef<HTMLInputElement>(null);
   const link = safeUrl(item.url);
+  const [scanning, setScanning] = useState(false);
+  const imageFile = files.find((f) => canScan({ name: f.name, type: f.mime ?? '' }));
+  const rescan = async () => {
+    setScanning(true);
+    try {
+      const blobs = await Promise.all(files.filter((f) => canScan({ name: f.name, type: f.mime ?? '' })).slice(0, 3).map(act.fileBlob));
+      await act.scanItem(item, blobs);
+    } catch (e) {
+      toast(`Couldn't open the screenshot: ${(e as Error).message}`, 'error');
+    }
+    setScanning(false);
+  };
   const suggestion = item.category ? null : suggest({ title: item.title, url: item.url, note: item.note, files: files.map((f) => f.name) });
 
   const onAddFiles = (list: FileList | null) => {
@@ -295,6 +374,9 @@ function SavedCard({ item, files, defaultOpen }: { item: SavedItem; files: Saved
           <span className="card-title">{item.title}</span>
           <span className="card-meta">
             {item.category && <span className="cat-badge">{item.category}</span>}
+            {item.product_type && <span>{item.product_type}</span>}
+            {item.sizes?.length ? <span>{item.sizes.join(' / ')}</span> : null}
+            {item.store && <span>@ {item.store}</span>}
             {item.price !== null && <span>{money(item.price)}</span>}
             {files.length > 0 && <span>📎 {files.length}</span>}
             {link && <span>🔗 {new URL(link).hostname.replace(/^www\./, '')}</span>}
@@ -317,6 +399,9 @@ function SavedCard({ item, files, defaultOpen }: { item: SavedItem; files: Saved
             placeholder="Price"
             onSave={(p) => { const n = Number(p); act.updateItem(item.id, { price: p && Number.isFinite(n) ? n : null }); }}
           />
+          <BlurInput value={item.product_type ?? ''} placeholder="Product type (e.g. Drop shoulder tee)" onSave={(v) => act.updateItem(item.id, { product_type: v || null })} />
+          <BlurInput value={(item.sizes ?? []).join(', ')} placeholder="Sizes (e.g. M, L, XL)" onSave={(v) => act.updateItem(item.id, { sizes: v ? v.split(/[,\s/]+/).filter(Boolean).map((x) => x.toUpperCase()) : null })} />
+          <BlurInput value={item.store ?? ''} placeholder="Store" onSave={(v) => act.updateItem(item.id, { store: v || null })} />
           <BlurInput multiline value={item.note ?? ''} placeholder="Note" onSave={(note) => act.updateItem(item.id, { note: note || null })} />
           {link && <a className="btn" href={link} target="_blank" rel="noopener noreferrer">Open link ↗</a>}
           {files.map((f) => (
@@ -325,6 +410,12 @@ function SavedCard({ item, files, defaultOpen }: { item: SavedItem; files: Saved
               <button className="link-btn" onClick={() => { if (confirm(`Remove ${f.name}?`)) act.removeFile(f); }}>Remove</button>
             </div>
           ))}
+          {imageFile && (
+            <button className="btn" disabled={scanning} onClick={rescan}>
+              {scanning ? 'Reading…' : item.ocr_text ? '↻ Scan screenshot again' : '🔍 Scan screenshot for details'}
+            </button>
+          )}
+          {item.ocr_text && <details><summary className="hint">Text read from screenshot</summary><p className="saved-note" style={{ marginLeft: 0 }}>{item.ocr_text}</p></details>}
           <input ref={adder} type="file" multiple accept={ACCEPT} onChange={(e) => onAddFiles(e.target.files)} />
           <div className="row-actions tight">
             <button
