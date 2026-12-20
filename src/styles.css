@@ -367,3 +367,17 @@ section { margin-top: 22px; }
 .time-field { display: flex; align-items: center; gap: 4px; }
 .time-field select { width: auto; padding-left: 8px; padding-right: 4px; }
 .row-bin.edit { font-size: 18px; }
+
+/* ---------- Journal ---------- */
+.journal-entry { position: relative; padding: 10px 44px 10px 12px; }
+.journal-entry textarea { border: 0; box-shadow: none; padding: 4px; min-height: 0; background: transparent; }
+.journal-entry .row-bin { position: absolute; top: 6px; right: 6px; }
+.saved-form, .saved-edit { display: flex; flex-direction: column; gap: 10px; }
+.saved-form { padding: 14px; }
+.saved-card { padding: 12px; }
+.saved-top { display: flex; gap: 12px; align-items: flex-start; }
+.saved-main { flex: 1; text-align: left; background: none; border: 0; padding: 0; display: block; color: inherit; }
+.saved-note { margin: 8px 0 0 46px; color: var(--muted); font-size: 14px; white-space: pre-wrap; }
+.saved-edit { margin-top: 12px; padding-top: 12px; border-top: 2px dashed var(--ink); }
+.saved-card.is-done .card-title { text-decoration: line-through; opacity: 0.7; }
+.file-row { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-weight: 600; font-size: 14px; word-break: break-all; }

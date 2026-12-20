@@ -1,5 +1,5 @@
 // Minimal service worker: makes the app installable and caches the app shell for fast/offline starts.
-const CACHE = 'braintab-shell-v1';
+const CACHE = 'braintab-shell-v2';
 const SHELL = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -14,8 +14,29 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+// "Share to BrainTab": park the shared text/files in a cache, then open the app, which picks them up.
+async function handleShare(request) {
+  const form = await request.formData();
+  const cache = await caches.open('braintab-share');
+  for (const k of await cache.keys()) await cache.delete(k);
+  const files = form.getAll('files').filter((f) => typeof f !== 'string');
+  let n = 0;
+  for (const f of files) {
+    await cache.put(self.registration.scope + 'shared/file-' + n++, new Response(f, {
+      headers: { 'content-type': f.type || 'application/octet-stream', 'x-filename': encodeURIComponent(f.name) },
+    }));
+  }
+  const meta = { title: form.get('title') || '', text: form.get('text') || '', url: form.get('url') || '', count: n };
+  await cache.put(self.registration.scope + 'shared/meta', new Response(JSON.stringify(meta)));
+  return Response.redirect(self.registration.scope + '?shared=1', 303);
+}
+
 self.addEventListener('fetch', (e) => {
   const req = e.request;
+  if (req.method === 'POST' && new URL(req.url).pathname.endsWith('/share-target')) {
+    e.respondWith(handleShare(req));
+    return;
+  }
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return; // never touch Supabase calls
   if (req.mode === 'navigate') {
     // network first, fall back to cached shell when offline

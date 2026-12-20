@@ -11,7 +11,7 @@ const TABS = [
   { to: '/calendar', label: 'Plan', icon: '▦' },
   { to: '/tasks', label: 'Tasks', icon: '☰' },
   { to: '/goals', label: 'Goals', icon: '◎' },
-  { to: '/ideas', label: 'Ideas', icon: '✦' },
+  { to: '/journal', label: 'Journal', icon: '✎' },
 ];
 
 export function Layout() {
@@ -20,11 +20,12 @@ export function Layout() {
   const today = useToday();
   const { isError, error } = useAppData();
   const syncing = useIsFetching() > 0;
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   // Each screen opens at the top (the calendar then scrolls itself to the working hours).
   useEffect(() => { if (pathname !== '/calendar') window.scrollTo(0, 0); }, [pathname]);
   const isDetail = /^\/(task|goal|idea)\/|^\/settings/.test(pathname);
-  const defaultKind = pathname.startsWith('/ideas') ? 'idea' : pathname.startsWith('/goals') ? 'goal' : 'task';
+  const onIdeas = pathname.startsWith('/ideas') || (pathname.startsWith('/goals') && search.includes('v=ideas'));
+  const defaultKind = onIdeas ? 'idea' : pathname.startsWith('/goals') ? 'goal' : 'task';
 
   return (
     <div className="app">
@@ -42,7 +43,7 @@ export function Layout() {
       <main className="content">
         <Outlet />
       </main>
-      {!isDetail && <button className="fab" aria-label="Quick add" onClick={() => setAdding(true)}>+</button>}
+      {!isDetail && !pathname.startsWith('/journal') && <button className="fab" aria-label="Quick add" onClick={() => setAdding(true)}>+</button>}
       <nav className="bottom-nav">
         {TABS.map((t) => (
           <NavLink key={t.to} to={t.to} end={t.to === '/'} className={({ isActive }) => (isActive ? 'on' : '')}>

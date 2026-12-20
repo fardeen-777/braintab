@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Ideas } from './Ideas';
 import { subGoals, tasksOfGoal, useActions, useData, useToday } from '../data/store';
 import { relativeDay } from '../lib/dates';
 import type { AppData, Goal } from '../lib/types';
@@ -53,6 +54,8 @@ function GoalCard({ goal }: { goal: Goal }) {
 }
 
 export function Goals() {
+  const [params, setParams] = useSearchParams();
+  const view = params.get('v') === 'ideas' ? 'ideas' : 'goals';
   const d = useData();
   const { addGoal } = useActions();
   const [showClosed, setShowClosed] = useState(false);
@@ -69,7 +72,12 @@ export function Goals() {
 
   return (
     <div>
-      <h1 className="page-title">Goals</h1>
+      <h1 className="page-title">{view === 'ideas' ? 'Ideas' : 'Goals'}</h1>
+      <div className="segmented" style={{ marginBottom: 14 }}>
+        <button className={view === 'goals' ? 'on' : ''} onClick={() => setParams({}, { replace: true })}>Goals</button>
+        <button className={view === 'ideas' ? 'on' : ''} onClick={() => setParams({ v: 'ideas' }, { replace: true })}>Ideas</button>
+      </div>
+      {view === 'ideas' ? <Ideas embedded /> : <>
       <div className="inline-add">
         <input placeholder="New goal…" value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
         <button className="btn primary" onClick={add} disabled={!title.trim()}>Add</button>
@@ -84,6 +92,7 @@ export function Goals() {
           {showClosed && <div className="cards">{closed.map((g) => <GoalCard key={g.id} goal={g} />)}</div>}
         </>
       )}
+      </>}
     </div>
   );
 }

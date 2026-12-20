@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { HashRouter, Route, Routes } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
 import { configMissing, supabase } from './lib/supabase';
 import { Layout } from './components/Layout';
@@ -9,10 +9,10 @@ import { Tasks } from './pages/Tasks';
 import { TaskDetail } from './pages/TaskDetail';
 import { Goals } from './pages/Goals';
 import { GoalDetail } from './pages/GoalDetail';
-import { Ideas } from './pages/Ideas';
 import { IdeaDetail } from './pages/IdeaDetail';
 import { Settings, Tracks } from './pages/Misc';
 import { Calendar } from './pages/Calendar';
+import { Journal } from './pages/Journal';
 
 export function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -38,7 +38,8 @@ export function App() {
           <Route path="/task/:id" element={<TaskDetail />} />
           <Route path="/goals" element={<Goals />} />
           <Route path="/goal/:id" element={<GoalDetail />} />
-          <Route path="/ideas" element={<Ideas />} />
+          <Route path="/ideas" element={<Navigate to="/goals?v=ideas" replace />} />
+          <Route path="/journal" element={<Journal />} />
           <Route path="/idea/:id" element={<IdeaDetail />} />
           <Route path="/calendar" element={<Calendar />} />
           <Route path="/tracks" element={<Tracks />} />
