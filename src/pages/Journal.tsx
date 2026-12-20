@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useToday } from '../data/store';
 import {
@@ -10,9 +10,34 @@ import { BinIcon } from '../components/TaskRow';
 import { useToast } from '../components/Toast';
 import { formatDay } from '../lib/dates';
 import { hasShared, takeShared } from '../lib/share';
-import { CATEGORY_NAMES, suggestCategory } from '../lib/categories';
+import { CATEGORY_NAMES, suggestCategory, type HistoryItem, type SuggestParts } from '../lib/categories';
 
 type Tab = 'log' | 'saved';
+
+/** Suggests a category, learning from items the user already filed. */
+function useSuggester() {
+  const { data } = useJournal();
+  const history = useMemo<HistoryItem[]>(
+    () => data.items.filter((i) => i.category).map((i) => ({
+      category: i.category!,
+      parts: { title: i.title, url: i.url, note: i.note, files: data.files.filter((f) => f.saved_id === i.id).map((f) => f.name) },
+    })),
+    [data],
+  );
+  const ref = useRef(history);
+  ref.current = history;
+  return { suggest: (p: SuggestParts) => suggestCategory(p, ref.current), history };
+}
+
+/** Built-in categories plus any custom ones already in use. */
+function useCategoryNames(current?: string | null) {
+  const { data } = useJournal();
+  return useMemo(() => {
+    const extra = new Set(data.items.map((i) => i.category).filter((c): c is string => !!c && !CATEGORY_NAMES.includes(c)));
+    if (current && !CATEGORY_NAMES.includes(current)) extra.add(current);
+    return [...CATEGORY_NAMES, ...[...extra].sort()];
+  }, [data, current]);
+}
 
 export function Journal() {
   const [params, setParams] = useSearchParams();
@@ -91,6 +116,7 @@ function Saved() {
   const { data } = useJournal();
   const act = useJournalActions();
   const toast = useToast();
+  const { suggest } = useSuggester();
   const [adding, setAdding] = useState(false);
   const [showBought, setShowBought] = useState(false);
   const [cat, setCat] = useState<string>('all');
@@ -105,7 +131,7 @@ function Saved() {
     const title = shared.title.trim() || shared.files[0]?.name || (link ? new URL(safeUrl(link) ?? 'https://link').hostname.replace(/^www\./, '') : note.slice(0, 60));
     if (!title && !link && !shared.files.length) return;
     const files = shared.files.filter((f) => { const p = fileProblem(f); if (p) toast(p, 'error'); return !p; });
-    const category = suggestCategory({ title, url: link, note, files: files.map((f) => f.name) });
+    const category = suggest({ title, url: link, note, files: files.map((f) => f.name) });
     void act.addItem({ title: title || 'Shared item', url: link, note, price: '', category }, files).then((id) => {
       setOpenId(id);
       toast(category ? `Saved ✓ · filed under ${category} (tap the card to change)` : 'Saved ✓');
@@ -153,10 +179,20 @@ function Saved() {
 }
 
 function CategorySelect({ value, onChange }: { value: string | null; onChange: (v: string | null) => void }) {
+  const names = useCategoryNames(value);
   return (
-    <select aria-label="Category" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
+    <select
+      aria-label="Category"
+      value={value ?? ''}
+      onChange={(e) => {
+        if (e.target.value !== '__new') return onChange(e.target.value || null);
+        const name = prompt('New category name')?.trim();
+        if (name) onChange(name.slice(0, 30));
+      }}
+    >
       <option value="">No category</option>
-      {CATEGORY_NAMES.map((c) => <option key={c} value={c}>{c}</option>)}
+      {names.map((c) => <option key={c} value={c}>{c}</option>)}
+      <option value="__new">+ New category…</option>
     </select>
   );
 }
@@ -187,6 +223,7 @@ function FilePicker({ files, onChange }: { files: File[]; onChange: (f: File[]) 
 
 function AddSaved({ onClose }: { onClose: () => void }) {
   const act = useJournalActions();
+  const { suggest } = useSuggester();
   const [title, setTitle] = useState('');
   const [url, setUrl] = useState('');
   const [note, setNote] = useState('');
@@ -196,7 +233,7 @@ function AddSaved({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const toast = useToast();
   const ready = title.trim() || url.trim() || files.length;
-  const suggestion = suggestCategory({ title, url, note, files: files.map((f) => f.name) });
+  const suggestion = suggest({ title, url, note, files: files.map((f) => f.name) });
 
   const save = async () => {
     setBusy(true);
@@ -232,10 +269,11 @@ function AddSaved({ onClose }: { onClose: () => void }) {
 function SavedCard({ item, files, defaultOpen }: { item: SavedItem; files: SavedFile[]; defaultOpen?: boolean }) {
   const act = useJournalActions();
   const toast = useToast();
+  const { suggest } = useSuggester();
   const [open, setOpen] = useState(!!defaultOpen);
   const adder = useRef<HTMLInputElement>(null);
   const link = safeUrl(item.url);
-  const suggestion = item.category ? null : suggestCategory({ title: item.title, url: item.url, note: item.note, files: files.map((f) => f.name) });
+  const suggestion = item.category ? null : suggest({ title: item.title, url: item.url, note: item.note, files: files.map((f) => f.name) });
 
   const onAddFiles = (list: FileList | null) => {
     if (!list) return;
