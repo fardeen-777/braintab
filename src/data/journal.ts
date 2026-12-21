@@ -3,6 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { useToast } from '../components/Toast';
 import { readText } from '../lib/ocr';
+import { classifyImage } from '../lib/imageClass';
+import { CATEGORY_NAMES } from '../lib/categories';
 import { isGenericTitle, parseProduct } from '../lib/productParse';
 
 export interface JournalEntry { id: string; entry_date: string; body: string; created_at: string }
@@ -141,9 +143,8 @@ export function useJournalActions() {
     const scanItem = async (item: Pick<SavedItem, 'id' | 'title' | 'price' | 'category' | 'store'>, blobs: Blob[]) => {
       try {
         const text = (await readText(blobs)).trim();
-        if (!text) { toast('No text found in the screenshot'); return; }
         const info = parseProduct(text);
-        const upd: Partial<SavedItem> = { ocr_text: text.slice(0, 8000) };
+        const upd: Partial<SavedItem> = text ? { ocr_text: text.slice(0, 8000) } : {};
         const found: string[] = [];
         if (info.price !== null && item.price === null) { upd.price = info.price; found.push('price'); }
         if (info.sizes.length) { upd.sizes = info.sizes; found.push('sizes'); }
@@ -151,9 +152,17 @@ export function useJournalActions() {
         if (info.productType) { upd.product_type = info.productType; found.push('type'); }
         if (info.titleGuess && isGenericTitle(item.title)) upd.title = info.titleGuess;
         if (!item.category && (info.productType || (info.price !== null && info.sizes.length))) upd.category = 'Shopping';
+        // Still no category? Let the on-phone image classifier look at the picture itself.
+        if (!item.category && !upd.category) {
+          try {
+            const extra = new Set((qc.getQueryData<JournalData>(JOURNAL_KEY)?.items ?? []).map((i) => i.category).filter((c): c is string => !!c && !CATEGORY_NAMES.includes(c)));
+            const guess = await classifyImage(blobs[0], [...CATEGORY_NAMES, ...extra]);
+            if (guess) { upd.category = guess; found.push(`category ${guess}`); }
+          } catch { /* the model could not load (offline?): keep the OCR result */ }
+        }
         patch((d) => ({ ...d, items: d.items.map((i) => (i.id === item.id ? { ...i, ...upd } : i)) }));
         check(await supabase.from('saved_items').update(upd).eq('id', item.id));
-        toast(found.length ? `Read screenshot ✓ found ${found.join(', ')}` : 'Read screenshot ✓ (text saved for search)');
+        toast(found.length ? `Read screenshot ✓ found ${found.join(', ')}` : text ? 'Read screenshot ✓ (text saved for search)' : 'No text or category found in the screenshot');
       } catch (e) {
         toast(`Couldn't read screenshot: ${(e as Error).message}`, 'error');
       }
@@ -170,5 +179,5 @@ export function useJournalActions() {
       window.open(data.signedUrl, '_blank', 'noopener');
     };
     return { addEntry, updateEntry, deleteEntry, addItem, updateItem, setBought, addFiles, removeFile, deleteItem, openFile, scanItem, fileBlob };
-  }, [run, patch, toast]);
+  }, [run, patch, toast, qc]);
 }
