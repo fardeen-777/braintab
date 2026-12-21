@@ -9,6 +9,7 @@ import { useAppData } from '../data/store';
 import { useJournal } from '../data/journal';
 import { download, everythingCsv } from '../lib/exportCsv';
 import { useToast } from '../components/Toast';
+import { Reminders } from '../components/Reminders';
 
 export function Tracks() {
   return (
@@ -63,6 +64,7 @@ export function Settings() {
         <span className="label">New day starts at</span>
         <span>4:00 AM</span>
       </div>
+      <Reminders />
       <div className="field">
         <span className="label">Export</span>
         <button className="btn" onClick={exportAll}>⬇ Export everything (CSV)</button>
