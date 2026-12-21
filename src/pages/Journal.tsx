@@ -8,7 +8,7 @@ import {
 import { BlurInput } from '../components/Fields';
 import { BinIcon } from '../components/TaskRow';
 import { useToast } from '../components/Toast';
-import { formatDay } from '../lib/dates';
+import { formatDay, formatStamp, byCreated } from '../lib/dates';
 import { hasShared, takeShared } from '../lib/share';
 import { canScan } from '../lib/ocr';
 import { CATEGORY_NAMES, suggestCategory, type HistoryItem, type SuggestParts } from '../lib/categories';
@@ -78,7 +78,8 @@ function Log() {
   };
 
   const days = new Map<string, JournalEntry[]>();
-  data.entries.forEach((e) => days.set(e.entry_date, [...(days.get(e.entry_date) ?? []), e]));
+  [...data.entries].sort((a, b) => a.entry_date.localeCompare(b.entry_date) || byCreated(a, b))
+    .forEach((e) => days.set(e.entry_date, [...(days.get(e.entry_date) ?? []), e]));
 
   return (
     <div>
@@ -93,6 +94,7 @@ function Log() {
           <div className="cards">
             {entries.map((e) => (
               <div key={e.id} className="card journal-entry">
+                <div className="stamp">{formatStamp(e.created_at)}</div>
                 <BlurInput multiline value={e.body} required onSave={(b) => act.updateEntry(e.id, b)} />
                 <button
                   className="row-bin"
@@ -174,8 +176,8 @@ function Saved() {
   data.items.forEach((i) => { if (i.product_type) types.set(i.product_type, (types.get(i.product_type) ?? 0) + 1); });
   const filtersOn = [size, type, pmin, pmax].filter((v) => v !== null && v !== '').length;
   const clearAll = () => { setQ(''); setCat('all'); setSize(null); setType(null); setPmin(''); setPmax(''); };
-  const active = data.items.filter((i) => !i.bought && matches(i));
-  const bought = data.items.filter((i) => i.bought && matches(i));
+  const active = data.items.filter((i) => !i.bought && matches(i)).sort(byCreated);
+  const bought = data.items.filter((i) => i.bought && matches(i)).sort(byCreated);
   const counts = new Map<string, number>();
   data.items.forEach((i) => { if (i.category) counts.set(i.category, (counts.get(i.category) ?? 0) + 1); });
   const uncategorised = data.items.filter((i) => !i.category).length;
@@ -372,6 +374,7 @@ function SavedCard({ item, files, defaultOpen }: { item: SavedItem; files: Saved
         >{item.bought ? '✓' : ''}</button>
         <button className="saved-main" onClick={() => setOpen(!open)}>
           <span className="card-title">{item.title}</span>
+          <span className="stamp">{formatStamp(item.created_at)}</span>
           <span className="card-meta">
             {item.category && <span className="cat-badge">{item.category}</span>}
             {item.product_type && <span>{item.product_type}</span>}

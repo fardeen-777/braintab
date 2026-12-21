@@ -44,3 +44,13 @@ export function relativeDay(iso: string, today: string): string {
   if (diff === -1) return 'Yesterday';
   return formatDay(iso);
 }
+
+/** "21 Dec 2026, 1:03 PM" in the device's local time. */
+export function formatStamp(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}, ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+}
+
+/** Oldest first. */
+export const byCreated = <T extends { created_at: string }>(a: T, b: T) => a.created_at.localeCompare(b.created_at);
