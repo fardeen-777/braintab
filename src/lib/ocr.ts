@@ -17,14 +17,30 @@ async function prepare(blob: Blob): Promise<Blob> {
   } catch { return blob; }
 }
 
-export async function readText(blobs: Blob[]): Promise<string> {
+/** Rejects if the work takes too long, so a stalled download can never leave the app stuck on "Reading…". */
+export function withTimeout<T>(work: Promise<T>, ms: number, what: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  const limit = new Promise<never>((_, rej) => { timer = setTimeout(() => rej(new Error(`${what} timed out. Check your connection and try again`)), ms); });
+  return Promise.race([work, limit]).finally(() => clearTimeout(timer));
+}
+
+export async function readText(blobs: Blob[], onStatus?: (s: string) => void): Promise<string> {
+  onStatus?.('Starting text reader…');
   const { createWorker } = await import('tesseract.js');
-  const worker = await createWorker('eng');
+  let worker: Awaited<ReturnType<typeof createWorker>> | null = null;
   try {
+    // The first run downloads about 10 MB of language data; show that it is moving.
+    worker = await withTimeout(createWorker('eng', 1, {
+      logger: (m: { status: string; progress: number }) => {
+        if (/loading|initializ/i.test(m.status)) onStatus?.(`Preparing text reader ${Math.round((m.progress || 0) * 100)}%`);
+        else if (/recogni/i.test(m.status)) onStatus?.(`Reading text ${Math.round((m.progress || 0) * 100)}%`);
+      },
+    }), 90_000, 'Loading the text reader');
+    const w = worker;
     const parts: string[] = [];
-    for (const b of blobs) parts.push((await worker.recognize(await prepare(b))).data.text);
+    for (const b of blobs) parts.push((await withTimeout(w.recognize(await prepare(b)), 90_000, 'Reading the screenshot')).data.text);
     return parts.join('\n');
   } finally {
-    await worker.terminate();
+    await worker?.terminate().catch(() => {});
   }
 }

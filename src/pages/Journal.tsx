@@ -343,12 +343,13 @@ function SavedCard({ item, files, defaultOpen }: { item: SavedItem; files: Saved
   const adder = useRef<HTMLInputElement>(null);
   const link = safeUrl(item.url);
   const [scanning, setScanning] = useState(false);
+  const [scanStatus, setScanStatus] = useState('');
   const imageFile = files.find((f) => canScan({ name: f.name, type: f.mime ?? '' }));
   const rescan = async () => {
     setScanning(true);
     try {
       const blobs = await Promise.all(files.filter((f) => canScan({ name: f.name, type: f.mime ?? '' })).slice(0, 3).map(act.fileBlob));
-      await act.scanItem(item, blobs);
+      await act.scanItem(item, blobs, setScanStatus);
     } catch (e) {
       toast(`Couldn't open the screenshot: ${(e as Error).message}`, 'error');
     }
@@ -415,7 +416,7 @@ function SavedCard({ item, files, defaultOpen }: { item: SavedItem; files: Saved
           ))}
           {imageFile && (
             <button className="btn" disabled={scanning} onClick={rescan}>
-              {scanning ? 'Reading…' : item.ocr_text ? '↻ Scan screenshot again' : '🔍 Scan screenshot for details'}
+              {scanning ? (scanStatus || 'Reading…') : item.ocr_text ? '↻ Scan screenshot again' : '🔍 Scan screenshot for details'}
             </button>
           )}
           {item.ocr_text && <details><summary className="hint">Text read from screenshot</summary><p className="saved-note" style={{ marginLeft: 0 }}>{item.ocr_text}</p></details>}
