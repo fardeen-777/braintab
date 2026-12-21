@@ -30,7 +30,12 @@ export async function readText(blobs: Blob[], onStatus?: (s: string) => void): P
   let worker: Awaited<ReturnType<typeof createWorker>> | null = null;
   try {
     // The first run downloads about 10 MB of language data; show that it is moving.
+    // The reader's files are served from this app itself (public/tesseract), not a public CDN, so scanning does not depend on it.
+    const base = `${import.meta.env.BASE_URL}tesseract`;
     worker = await withTimeout(createWorker('eng', 1, {
+      workerPath: `${base}/worker.min.js`,
+      corePath: `${base}/core`,
+      langPath: `${base}/lang`,
       logger: (m: { status: string; progress: number }) => {
         if (/loading|initializ/i.test(m.status)) onStatus?.(`Preparing text reader ${Math.round((m.progress || 0) * 100)}%`);
         else if (/recogni/i.test(m.status)) onStatus?.(`Reading text ${Math.round((m.progress || 0) * 100)}%`);
