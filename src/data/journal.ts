@@ -140,9 +140,9 @@ export function useJournalActions() {
       });
     };
     /** Reads text off screenshots on the phone and fills price, sizes, store, type and (for plain file names) the title. */
-    const scanItem = async (item: Pick<SavedItem, 'id' | 'title' | 'price' | 'category' | 'store'>, blobs: Blob[]) => {
+    const scanItem = async (item: Pick<SavedItem, 'id' | 'title' | 'price' | 'category' | 'store'>, blobs: Blob[], onStatus?: (s: string) => void) => {
       try {
-        const text = (await readText(blobs)).trim();
+        const text = (await readText(blobs, onStatus)).trim();
         const info = parseProduct(text);
         const upd: Partial<SavedItem> = text ? { ocr_text: text.slice(0, 8000) } : {};
         const found: string[] = [];
@@ -156,7 +156,7 @@ export function useJournalActions() {
         if (!item.category && !upd.category) {
           try {
             const extra = new Set((qc.getQueryData<JournalData>(JOURNAL_KEY)?.items ?? []).map((i) => i.category).filter((c): c is string => !!c && !CATEGORY_NAMES.includes(c)));
-            const guess = await classifyImage(blobs[0], [...CATEGORY_NAMES, ...extra]);
+            const guess = await classifyImage(blobs[0], [...CATEGORY_NAMES, ...extra], onStatus);
             if (guess) { upd.category = guess; found.push(`category ${guess}`); }
           } catch { /* the model could not load (offline?): keep the OCR result */ }
         }
