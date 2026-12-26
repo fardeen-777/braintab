@@ -403,3 +403,27 @@ section { margin-top: 22px; }
 .card-edit:active { background: var(--yellow); color: #000; }
 .export-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
 .stamp { display: block; font-size: 11px; color: var(--muted); padding: 0 4px 2px; }
+
+/* ---------- PC / wide screens: sidebar nav + roomier, multi-column pages (phone layout above is untouched) ---------- */
+@media (min-width: 1000px) {
+  .app { max-width: none; margin: 0 0 0 220px; }
+  .topbar { padding-left: 32px; padding-right: 32px; }
+  .topbar-date { margin-left: auto; }
+  .content, .banner { max-width: 1120px; margin-left: auto; margin-right: auto; }
+  .content { padding: 24px 32px 120px; }
+  .bottom-nav {
+    top: 0; right: auto; width: 220px; height: auto; flex-direction: column; justify-content: flex-start; gap: 8px;
+    padding: 76px 12px 12px; border-top: none; border-right: var(--stroke) solid var(--ink);
+  }
+  .bottom-nav a { flex: none; max-width: none; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 12px 14px; margin-bottom: 0; font-size: 13px; }
+  .bottom-nav::before {
+    content: 'BrainTab'; position: absolute; top: 16px; left: 14px; font-family: var(--font-head); font-size: 20px; text-transform: uppercase;
+  }
+  .brand { display: none; }
+  .fab { right: 32px; bottom: 32px; }
+  .toasts { bottom: 32px; padding-left: 220px; }
+  .sheet-backdrop { align-items: center; padding-left: 220px; }
+  .sheet { max-width: 560px; border-bottom: var(--stroke) solid var(--ink); border-radius: 8px; max-height: 90vh; overflow-y: auto; }
+  .cards, .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; align-items: start; }
+  .cal-top { margin-left: -32px; margin-right: -32px; padding-left: 32px; padding-right: 32px; }
+}
