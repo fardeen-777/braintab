@@ -11,6 +11,7 @@ const TABS = [
   { to: '/calendar', label: 'Plan', icon: '▦' },
   { to: '/tasks', label: 'Tasks', icon: '☰' },
   { to: '/goals', label: 'Goals', icon: '◎' },
+  { to: '/progress', label: 'Progress', icon: '▲' },
   { to: '/journal', label: 'Journal', icon: '✎' },
 ];
 
@@ -43,7 +44,7 @@ export function Layout() {
       <main className="content">
         <Outlet />
       </main>
-      {!isDetail && !pathname.startsWith('/journal') && <button className="fab" aria-label="Quick add" onClick={() => setAdding(true)}>+</button>}
+      {!isDetail && !pathname.startsWith('/journal') && !pathname.startsWith('/progress') && <button className="fab" aria-label="Quick add" onClick={() => setAdding(true)}>+</button>}
       <nav className="bottom-nav">
         {TABS.map((t) => (
           <NavLink key={t.to} to={t.to} end={t.to === '/'} className={({ isActive }) => (isActive ? 'on' : '')}>
