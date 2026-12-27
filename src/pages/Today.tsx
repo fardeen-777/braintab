@@ -5,6 +5,23 @@ import { TaskList } from '../components/TaskRow';
 import { appToday, formatDay, relativeDay } from '../lib/dates';
 import type { Task } from '../lib/types';
 
+/** "9 AM" for the hour a task starts in. */
+const hourLabel = (h: number) => `${h % 12 === 0 ? 12 : h % 12} ${h >= 12 ? 'PM' : 'AM'}`;
+
+/** Splits one day's tasks into hour buckets (clock order), with untimed tasks last under "Anytime". */
+function byHour(list: Task[]): { label: string; tasks: Task[] }[] {
+  const hours = new Map<number, Task[]>();
+  const anytime: Task[] = [];
+  list.forEach((t) => {
+    if (!t.start_time) { anytime.push(t); return; }
+    const h = Number(t.start_time.slice(0, 2));
+    hours.set(h, [...(hours.get(h) ?? []), t]);
+  });
+  const out = [...hours.entries()].sort(([a], [b]) => a - b).map(([h, tasks]) => ({ label: hourLabel(h), tasks }));
+  if (anytime.length) out.push({ label: 'Anytime', tasks: anytime });
+  return out;
+}
+
 const KEY = 'braintab-today-view';
 const loadView = (): 'list' | 'timeline' => { try { return localStorage.getItem(KEY) === 'timeline' ? 'timeline' : 'list'; } catch { return 'list'; } };
 
@@ -58,7 +75,12 @@ export function Today() {
           {days.map(([d, list]) => (
             <section key={d}>
               <h2 className="section-title">{d === today ? 'Today' : relativeDay(d, today)} · {list.length}</h2>
-              <TaskList tasks={list} />
+              {byHour(list).map((b) => (
+                <div key={b.label} className="hour-block">
+                  <div className="hour-label">{b.label}</div>
+                  <div className="hour-tasks"><TaskList tasks={b.tasks} /></div>
+                </div>
+              ))}
             </section>
           ))}
         </>

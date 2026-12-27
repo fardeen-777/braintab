@@ -427,3 +427,8 @@ section { margin-top: 22px; }
   .cards, .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; align-items: start; }
   .cal-top { margin-left: -32px; margin-right: -32px; padding-left: 32px; padding-right: 32px; }
 }
+
+/* Today → Timeline: tasks grouped by the hour they start in */
+.hour-block { display: flex; gap: 10px; margin-bottom: 10px; }
+.hour-label { flex: none; width: 58px; padding-top: 12px; font-size: 12px; font-weight: 800; text-transform: uppercase; color: var(--muted); text-align: right; }
+.hour-tasks { flex: 1; min-width: 0; border-left: var(--stroke) solid var(--ink); padding-left: 10px; }
