@@ -13,6 +13,7 @@ import { IdeaDetail } from './pages/IdeaDetail';
 import { Settings, Tracks } from './pages/Misc';
 import { Calendar } from './pages/Calendar';
 import { Journal } from './pages/Journal';
+import { Progress } from './pages/Progress';
 
 export function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -42,6 +43,7 @@ export function App() {
           <Route path="/journal" element={<Journal />} />
           <Route path="/idea/:id" element={<IdeaDetail />} />
           <Route path="/calendar" element={<Calendar />} />
+          <Route path="/progress" element={<Progress />} />
           <Route path="/tracks" element={<Tracks />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="*" element={<Today />} />

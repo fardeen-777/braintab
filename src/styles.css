@@ -432,3 +432,18 @@ section { margin-top: 22px; }
 .hour-block { display: flex; gap: 10px; margin-bottom: 10px; }
 .hour-label { flex: none; width: 58px; padding-top: 12px; font-size: 12px; font-weight: 800; text-transform: uppercase; color: var(--muted); text-align: right; }
 .hour-tasks { flex: 1; min-width: 0; border-left: var(--stroke) solid var(--ink); padding-left: 10px; }
+
+/* ---------- Progress ---------- */
+.progress-hero { display: flex; align-items: center; gap: 16px; padding: 16px; }
+.progress-rate { font-family: var(--font-head); font-size: 44px; line-height: 1; min-width: 96px; }
+.progress-chart { display: flex; gap: 6px; padding: 12px 10px 8px; align-items: flex-end; }
+.pcol { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.pval { font-size: 11px; font-weight: 800; height: 14px; }
+.plab { font-size: 10px; font-weight: 800; text-transform: uppercase; color: var(--muted); text-align: center; white-space: nowrap; }
+.pbar { width: 100%; max-width: 44px; height: 110px; display: flex; flex-direction: column-reverse; border: var(--stroke) solid var(--ink); background: var(--bg); }
+.pbar.empty { opacity: 0.35; }
+.pbar i, .legend i { display: block; }
+.p-ok { background: var(--teal); } .p-late { background: var(--yellow); } .p-miss { background: var(--magenta); } .p-wait { background: repeating-linear-gradient(45deg, transparent 0 4px, var(--muted) 4px 5px); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; font-size: 12px; font-weight: 700; margin: 8px 0; }
+.legend i { display: inline-block; width: 12px; height: 12px; border: 1.5px solid var(--ink); vertical-align: -2px; margin-right: 4px; }
+.p-txt-ok { color: var(--ink); font-weight: 800; }
